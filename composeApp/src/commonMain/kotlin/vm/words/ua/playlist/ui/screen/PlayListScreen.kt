@@ -1,22 +1,28 @@
 package vm.words.ua.playlist.ui.screen
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import vm.words.ua.core.ui.components.AppToolBar
-import vm.words.ua.core.ui.components.NavScaffold
-import vm.words.ua.core.ui.components.SwipeListener
+import vm.words.ua.core.ui.components.*
+import vm.words.ua.core.utils.rememberIsDesktop
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.playlist.domain.models.bundles.PlayListDetailsBundle
 import vm.words.ua.playlist.domain.models.filters.PlayListCountFilter
 import vm.words.ua.playlist.ui.actions.PlayListAction
+import vm.words.ua.playlist.ui.actions.PlayListFilterAction
 import vm.words.ua.playlist.ui.components.CreatePlayListDialog
+import vm.words.ua.playlist.ui.components.PlayListFilterSidePanel
 import vm.words.ua.playlist.ui.components.PlayListItems
+import vm.words.ua.playlist.ui.vms.PlayListFilterViewModel
 import vm.words.ua.playlist.ui.vms.PlayListViewModel
 
 @Composable
@@ -28,6 +34,16 @@ fun PlayListScreen(
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
     var showCreateDialog by remember { mutableStateOf(false) }
+
+    // На десктопе фильтр открывается панелью рядом со списком, на остальных — отдельным экраном
+    val isDesktop = rememberIsDesktop()
+    val filterViewModel = rememberInstance<PlayListFilterViewModel>()
+    val filterState by filterViewModel.state.collectAsState()
+    val filterOnRight by rememberFilterPanelOnRight()
+    var showFilterPanel by remember { mutableStateOf(false) }
+    LaunchedEffect(showFilterPanel) {
+        if (showFilterPanel) filterViewModel.send(PlayListFilterAction.Init(state.filter))
+    }
 
     // Check for returned filter from PlayListFilterScreen
     LaunchedEffect(navController.currentRoute) {
@@ -67,7 +83,11 @@ fun PlayListScreen(
             backButtonVector = Icons.Outlined.Add,
             showAdditionalButton = true,
             onAdditionalClick = {
-                navController.navigate(Screen.PlayListFilter, state.filter)
+                if (isDesktop) {
+                    showFilterPanel = !showFilterPanel
+                } else {
+                    navController.navigate(Screen.PlayListFilter, state.filter)
+                }
             },
             additionalButtonVector = Icons.Outlined.Search,
 
@@ -82,15 +102,36 @@ fun PlayListScreen(
             )
         }
 
-        PlayListItems(
-            state = state,
-            listState = listState,
-            onPlayListClick = { playListId ->
-                navController.navigate(Screen.PlayListDetails, PlayListDetailsBundle(playListId))
-            },
-            onPin = { playListId -> viewModel.sent(PlayListAction.Pin(playListId)) },
-            onUnPin = { playListId -> viewModel.sent(PlayListAction.UnPin(playListId)) }
-        )
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val panel = @Composable {
+                PlayListFilterSidePanel(
+                    state = filterState,
+                    onAction = filterViewModel::send,
+                    onApply = { viewModel.sent(PlayListAction.UpdateFilter(filterViewModel.toFilter())) },
+                    onClear = {
+                        filterViewModel.send(PlayListFilterAction.Clear)
+                        viewModel.sent(PlayListAction.UpdateFilter(filterViewModel.toFilter()))
+                    },
+                    onClose = { showFilterPanel = false },
+                    onSwapSide = { FilterPanelPositionManager.instance.toggle() },
+                    onRight = filterOnRight
+                )
+            }
+            val showPanel = isDesktop && showFilterPanel
+            if (showPanel && !filterOnRight) panel()
+            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                PlayListItems(
+                    state = state,
+                    listState = listState,
+                    onPlayListClick = { playListId ->
+                        navController.navigate(Screen.PlayListDetails, PlayListDetailsBundle(playListId))
+                    },
+                    onPin = { playListId -> viewModel.sent(PlayListAction.Pin(playListId)) },
+                    onUnPin = { playListId -> viewModel.sent(PlayListAction.UnPin(playListId)) }
+                )
+            }
+            if (showPanel && filterOnRight) panel()
+        }
     }
 
     SwipeListener(

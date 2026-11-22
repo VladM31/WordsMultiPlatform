@@ -16,12 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.painterResource
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
 import vm.words.ua.core.utils.rememberLabelFontSize
-import wordsmultiplatform.composeapp.generated.resources.Res
 
 @OptIn(ExperimentalMaterial3Api::class)
 enum class ExpansionMode { Dropdown, Dialog }
@@ -40,6 +38,8 @@ fun <T> SortSelector(
     asc: Boolean = true,
     onToggleAsc: (Boolean) -> Unit = {},
     expansionMode: ExpansionMode = ExpansionMode.Dropdown,
+    /** Масштаб шрифта выбранного значения: меньше 1 — для узких контейнеров, чтобы текст не переносился. */
+    textScale: Float = 1f,
     modifier: Modifier = Modifier
 ) {
     val internalExpanded = remember { mutableStateOf(false) }
@@ -80,7 +80,8 @@ fun <T> SortSelector(
                                     expanded = isExpanded
                                 )
                             },
-                            textStyle = TextStyle(fontSize = rememberFontSize()),
+                            textStyle = TextStyle(fontSize = rememberFontSize() * textScale),
+                            singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = AppTheme.PrimaryColor,
                                 unfocusedBorderColor = AppTheme.PrimaryColor.copy(alpha = 0.5f),
@@ -145,7 +146,8 @@ fun <T> SortSelector(
                         },
                         modifier = Modifier
                             .fillMaxWidth(),
-                        textStyle = TextStyle(fontSize = rememberFontSize()),
+                        textStyle = TextStyle(fontSize = rememberFontSize() * textScale),
+                        singleLine = true,
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(
                                 expanded = isExpanded
