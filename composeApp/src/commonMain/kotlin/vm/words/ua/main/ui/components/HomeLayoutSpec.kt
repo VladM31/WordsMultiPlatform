@@ -57,7 +57,7 @@ fun rememberHomeLayoutSpec(maxWidth: Dp): HomeLayoutSpec {
             sidePadding = sidePadding,
             verticalPadding = if (isWide) 24.dp else 16.dp,
             sectionSpacing = if (isWide) 24.dp else 16.dp,
-            cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / cardRatio,
+            cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / cardRatio * 0.8f,
         )
     }
 }
