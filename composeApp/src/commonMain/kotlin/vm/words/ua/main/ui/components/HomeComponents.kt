@@ -25,6 +25,7 @@ import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.GridButtonItem
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
+import vm.words.ua.core.utils.rememberIsWide
 import vm.words.ua.core.utils.rememberLabelFontSize
 import vm.words.ua.learning.domain.models.LearningPlanDetails
 
@@ -436,14 +437,42 @@ fun CreatePlanCard(
                 button(Modifier)
             }
         } else {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    iconBox()
-                    Spacer(Modifier.width(14.dp))
-                    texts(Modifier.weight(1f))
+            // Дизайн телефона: иконка + заголовок в строке, описание на всю ширину, пилюля-кнопка слева
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(rememberIconSize() * 1.1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(AppTheme.PrimaryColor.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.TrackChanges,
+                            contentDescription = null,
+                            tint = AppTheme.PrimaryColor,
+                            modifier = Modifier.size(rememberIconSize() * 0.8f)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "No learning plan yet",
+                        color = AppTheme.PrimaryText,
+                        fontSize = rememberFontSize() * 0.95f,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                Spacer(Modifier.height(16.dp))
-                button(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Pick languages, level and daily goal to track your progress and streak",
+                    color = AppTheme.SecondaryText,
+                    fontSize = rememberFontSize() * 0.75f,
+                    lineHeight = rememberFontSize() * 0.9f,
+                    textAlign = TextAlign.Start
+                )
+                Spacer(Modifier.height(10.dp))
+                button(Modifier)
             }
         }
     }
@@ -455,6 +484,9 @@ fun QuickActionCard(
     modifier: Modifier = Modifier,
     minHeight: Dp = 0.dp
 ) {
+    val btnFontSize = rememberFontSize() * if (rememberIsWide()) {
+        1f
+    } else 0.8f
     Surface(
         modifier = modifier
             .then(item.modifier)
@@ -503,7 +535,7 @@ fun QuickActionCard(
             Text(
                 text = item.text,
                 color = AppTheme.PrimaryText,
-                fontSize = rememberFontSize() * 1.0f,
+                fontSize = btnFontSize,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2
             )
