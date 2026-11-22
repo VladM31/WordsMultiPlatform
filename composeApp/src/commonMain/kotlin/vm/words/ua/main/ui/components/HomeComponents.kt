@@ -468,7 +468,7 @@ fun QuickActionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .padding(16.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -478,8 +478,8 @@ fun QuickActionCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(rememberIconSize() * 1.8f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(rememberIconSize() * 1.2f)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(AppTheme.PrimaryColor.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -488,7 +488,7 @@ fun QuickActionCard(
                             it,
                             contentDescription = null,
                             tint = AppTheme.PrimaryColor,
-                            modifier = Modifier.size(rememberIconSize())
+                            modifier = Modifier.size(rememberIconSize() * 0.9f)
                         )
                     }
                 }
@@ -496,10 +496,10 @@ fun QuickActionCard(
                     Icons.Filled.NorthEast,
                     contentDescription = null,
                     tint = AppTheme.PrimaryColor.copy(alpha = 0.5f),
-                    modifier = Modifier.size(rememberIconSize() * 0.8f)
+                    modifier = Modifier.size(rememberIconSize() * 0.75f)
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = item.text,
                 color = AppTheme.PrimaryText,
