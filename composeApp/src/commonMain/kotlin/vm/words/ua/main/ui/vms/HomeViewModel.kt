@@ -3,6 +3,7 @@ package vm.words.ua.main.ui.vms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -20,7 +21,9 @@ class HomeViewModel(
     val state: StateFlow<HomeState> = mutableState
 
     init {
-        fetch()
+        // Не стартуем загрузку, пока идёт анимация перехода на Home: иначе смена состояния
+        // (спиннер -> карточка плана) вызывает перекомпоновку тяжёлого экрана посреди анимации.
+        fetch(startDelayMs = NAV_ANIMATION_MS)
     }
 
     fun refresh() = fetch()
@@ -33,8 +36,9 @@ class HomeViewModel(
         )
     }
 
-    private fun fetch() {
+    private fun fetch(startDelayMs: Long = 0) {
         viewModelScope.launch(Dispatchers.Default) {
+            if (startDelayMs > 0) delay(startDelayMs)
             mutableState.value = mutableState.value.copy(isLoading = true, errorMessage = null)
             try {
                 val details = learningPlanManager.fetchLearningPlanDetails()
@@ -52,3 +56,5 @@ class HomeViewModel(
         }
     }
 }
+
+private const val NAV_ANIMATION_MS = 350L
