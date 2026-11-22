@@ -24,6 +24,7 @@ import vm.words.ua.core.ui.components.GridButtonItem
 import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.core.utils.rememberFontSize
+import vm.words.ua.core.utils.rememberIsWide
 import vm.words.ua.di.DiContainer
 import vm.words.ua.main.ui.components.QuickActionCard
 import vm.words.ua.navigation.Screen
@@ -59,7 +60,7 @@ fun SettingScreen(
         modifier = modifier
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val isWide = maxWidth >= 600.dp
+            val isWide = rememberIsWide()
             val columns = if (isWide) 3 else 2
             val gap = if (isWide) 16.dp else 12.dp
             val sidePadding = if (isWide) 24.dp else 16.dp

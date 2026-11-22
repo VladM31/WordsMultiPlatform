@@ -40,7 +40,7 @@ fun HomeHeader(
     modifier: Modifier = Modifier,
     isWide: Boolean = false
 ) {
-    val greetingFontSize = rememberFontSize() * (if (isWide) 1.5f else 1.3f);
+    val greetingFontSize = rememberFontSize() * (if (isWide) 0.9f else 0.65f);
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -88,7 +88,8 @@ fun StatCard(
     iconTint: Color,
     value: String,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -97,31 +98,38 @@ fun StatCard(
         border = BorderStroke(1.dp, AppTheme.PrimaryColor.copy(alpha = 0.2f))
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(if (compact) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(rememberIconSize() * 1.6f)
+                    .size(rememberIconSize() * (if (compact) 0.95f else 1.6f))
                     .clip(RoundedCornerShape(10.dp))
                     .background(iconTint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(rememberIconSize()))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(rememberIconSize() * (if (compact) 0.55f else 1f))
+                )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
             Column {
                 Text(
                     text = value,
                     color = AppTheme.PrimaryText,
-                    fontSize = rememberFontSize() * 1.2f,
-                    fontWeight = FontWeight.Bold
+                    fontSize = rememberFontSize() * (if (compact) 0.85f else 1.2f),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = label.uppercase(),
                     color = AppTheme.SecondaryText,
-                    fontSize = rememberLabelFontSize() * 0.75f,
-                    letterSpacing = 1.sp,
+                    fontSize = rememberLabelFontSize() * (if (compact) 0.65f else 0.75f),
+                    letterSpacing = if (compact) 0.5.sp else 1.sp,
                     maxLines = 2
                 )
             }
@@ -142,9 +150,9 @@ fun PlanCard(
     isWide: Boolean = false
 ) {
     if (!isWide) {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlanSummary(details, onOpenPlan)
-            PlanStats(details, Modifier.height(IntrinsicSize.Min))
+            PlanStats(details, Modifier.height(IntrinsicSize.Min), compact = true)
             TodayCard(details, onFindPlaylists, isWide)
         }
         return
@@ -176,7 +184,7 @@ private fun PlanSummary(details: LearningPlanDetails, onOpenPlan: () -> Unit) {
         Text(
             text = "${plan.nativeLang.titleCase} → ${plan.learningLang.titleCase}",
             color = AppTheme.PrimaryText,
-            fontSize = rememberFontSize(),
+            fontSize = rememberFontSize() * 0.6,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f)
         )
@@ -201,40 +209,50 @@ private fun PlanSummary(details: LearningPlanDetails, onOpenPlan: () -> Unit) {
 }
 
 @Composable
-private fun PlanStats(details: LearningPlanDetails, modifier: Modifier = Modifier) {
+private fun PlanStats(details: LearningPlanDetails, modifier: Modifier = Modifier, compact: Boolean = false) {
     val progress = details.progress
     val perDay = details.plan.wordsPerDay
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+        ) {
             StatCard(
                 icon = Icons.Filled.LocalFireDepartment,
                 iconTint = AppTheme.PrimaryOrange,
                 value = details.dayStreak.toString(),
                 label = "Day streak",
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                compact = compact
             )
             StatCard(
                 icon = Icons.Filled.Check,
                 iconTint = AppTheme.PrimaryGreen,
                 value = progress.repeatedTotalByPlan.toString(),
                 label = "Mastered",
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                compact = compact
             )
         }
-        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+        ) {
             StatCard(
                 icon = Icons.Filled.Add,
                 iconTint = AppTheme.PrimaryBlue,
                 value = "${progress.createdTodayByPlan} / $perDay",
                 label = "Added today",
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                compact = compact
             )
             StatCard(
                 icon = Icons.Filled.Repeat,
                 iconTint = AppTheme.PrimaryViolet,
                 value = "${progress.repeatedNewTodayByPlan} / $perDay",
                 label = "Repeated today",
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                compact = compact
             )
         }
     }
@@ -259,7 +277,7 @@ private fun TodayCard(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(16.dp),
+            modifier = Modifier.fillMaxHeight().padding(if (isWide) 16.dp else 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +292,7 @@ private fun TodayCard(
                     Text(
                         text = if (isDone) "Plan done\nfor today" else "${(perDay - learned).coerceAtLeast(0)} words\nto learn today",
                         color = AppTheme.PrimaryText,
-                        fontSize = rememberFontSize() * (if (isWide) 1.3f else 1.1f),
+                        fontSize = rememberFontSize() * (if (isWide) 1.3f else 0.9f),
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start
                     )
@@ -283,7 +301,7 @@ private fun TodayCard(
                 // Круглая кнопка Run (как в дизайне); при выполненном плане показываем отметку
                 Box(
                     modifier = Modifier
-                        .size(rememberIconSize() * (if (isWide) 1.6f else 1.4f))
+                        .size(rememberIconSize() * (if (isWide) 1.6f else 1.0f))
                         .clip(CircleShape)
                         .background(accent)
                         .then(if (isDone) Modifier else Modifier.clickable(onClick = onFindPlaylists)),
@@ -297,9 +315,9 @@ private fun TodayCard(
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (isWide) 14.dp else 8.dp))
             SegmentedProgress(done = learned, total = perDay)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(if (isWide) 8.dp else 4.dp))
             Text(
                 text = "$learned / $perDay DONE",
                 color = AppTheme.SecondaryText,

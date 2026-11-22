@@ -4,12 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppTheme
+import vm.words.ua.core.utils.rememberIsDesktop
 import vm.words.ua.navigation.Screen
-
-/** Ширина окна, начиная с которой нижняя навигация заменяется боковой панелью. */
-val SideNavMinWidth = 960.dp
 
 /**
  * Каркас экрана верхнего уровня: на широких окнах слева [SideNavBar], на узких снизу [BottomNavBar].
@@ -27,7 +24,7 @@ fun NavScaffold(
             .fillMaxSize()
             .background(AppTheme.PrimaryBack)
     ) {
-        if (maxWidth >= SideNavMinWidth) {
+        if (rememberIsDesktop()) {
             Row(modifier = Modifier.fillMaxSize()) {
                 SideNavBar(currentRoute = currentRoute, onNavigate = onNavigate)
                 Column(modifier = Modifier.weight(1f).fillMaxHeight(), content = content)

@@ -26,9 +26,14 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import vm.words.ua.core.ui.AppTheme
-import vm.words.ua.core.ui.components.*
+import vm.words.ua.core.ui.components.BottomNavBar
+import vm.words.ua.core.ui.components.GridButtonItem
+import vm.words.ua.core.ui.components.SideNavBar
+import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.core.utils.getScaleFactor
 import vm.words.ua.core.utils.rememberFontSize
+import vm.words.ua.core.utils.rememberIsDesktop
+import vm.words.ua.core.utils.rememberIsWide
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.main.ui.components.CreatePlanCard
 import vm.words.ua.main.ui.components.HomeHeader
@@ -80,8 +85,8 @@ fun HomeScreen(
                 .background(AppTheme.PrimaryBack)
         ) {
             // Классы ширины: телефон < 600dp, планшет < 960dp, десктоп (боковая панель) >= 960dp
-            val isDesktop = maxWidth >= SideNavMinWidth
-            val isWide = maxWidth >= 600.dp
+            val isDesktop = rememberIsDesktop()
+            val isWide = rememberIsWide()
             val columns = if (isWide) 3 else 2
             val gap = if (isWide) 16.dp else 12.dp
             val cardRatio = when {
