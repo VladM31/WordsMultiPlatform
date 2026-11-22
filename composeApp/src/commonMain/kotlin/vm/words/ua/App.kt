@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import vm.words.ua.core.ui.components.AuthWatcher
 import vm.words.ua.core.ui.screen.LoaderScreen
+import vm.words.ua.core.ui.theme.AppTypography
 import vm.words.ua.core.ui.theme.rememberCurrentTheme
 import vm.words.ua.core.utils.AppWindowProvider
 import vm.words.ua.navigation.AppNavGraph
@@ -24,7 +25,8 @@ fun App(modifier: Modifier = Modifier) = AppWindowProvider {
     val currentTheme by rememberCurrentTheme()
 
     MaterialTheme(
-        colorScheme = currentTheme.colorScheme
+        colorScheme = currentTheme.colorScheme,
+        typography = AppTypography
     ) {
         Surface(
             modifier = modifier.fillMaxSize(),

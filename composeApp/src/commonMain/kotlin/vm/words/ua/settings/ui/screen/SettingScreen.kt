@@ -83,7 +83,8 @@ fun SettingScreen(
                         color = AppTheme.PrimaryText,
                         fontSize = rememberFontSize() * (if (isWide) 1.5f else 1.3f),
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 8.dp).fillMaxWidth(),
+                        textAlign = TextAlign.Center
                     )
                     buttons.chunked(columns).forEach { row ->
                         Row(

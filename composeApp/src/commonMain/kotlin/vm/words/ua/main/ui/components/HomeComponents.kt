@@ -120,9 +120,9 @@ fun StatCard(
                 Text(
                     text = label.uppercase(),
                     color = AppTheme.SecondaryText,
-                    fontSize = rememberLabelFontSize() * 0.85f,
+                    fontSize = rememberLabelFontSize() * 0.75f,
                     letterSpacing = 1.sp,
-                    maxLines = 1
+                    maxLines = 2
                 )
             }
         }
@@ -141,24 +141,24 @@ fun PlanCard(
     modifier: Modifier = Modifier,
     isWide: Boolean = false
 ) {
-    if (isWide) {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PlanSummary(details, onOpenPlan)
-                PlanStats(details)
-            }
-            Box(modifier = Modifier.weight(1f)) {
-                TodayCard(details, onFindPlaylists)
-            }
-        }
-    } else {
+    if (!isWide) {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PlanSummary(details, onOpenPlan)
-            PlanStats(details)
-            TodayCard(details, onFindPlaylists)
+            PlanStats(details, Modifier.height(IntrinsicSize.Min))
+            TodayCard(details, onFindPlaylists, isWide)
+        }
+        return
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PlanSummary(details, onOpenPlan)
+        // высота по содержимому: weight(1f) внутри прокручиваемой колонки дал бы нулевую высоту
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            PlanStats(details, Modifier.weight(1f).fillMaxHeight())
+            TodayCard(details, onFindPlaylists, isWide, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -201,109 +201,111 @@ private fun PlanSummary(details: LearningPlanDetails, onOpenPlan: () -> Unit) {
 }
 
 @Composable
-private fun PlanStats(details: LearningPlanDetails) {
+private fun PlanStats(details: LearningPlanDetails, modifier: Modifier = Modifier) {
     val progress = details.progress
     val perDay = details.plan.wordsPerDay
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(
                 icon = Icons.Filled.LocalFireDepartment,
                 iconTint = AppTheme.PrimaryOrange,
                 value = details.dayStreak.toString(),
                 label = "Day streak",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             StatCard(
                 icon = Icons.Filled.Check,
                 iconTint = AppTheme.PrimaryGreen,
                 value = progress.repeatedTotalByPlan.toString(),
                 label = "Mastered",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(
                 icon = Icons.Filled.Add,
                 iconTint = AppTheme.PrimaryBlue,
                 value = "${progress.createdTodayByPlan} / $perDay",
                 label = "Added today",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             StatCard(
                 icon = Icons.Filled.Repeat,
                 iconTint = AppTheme.PrimaryViolet,
                 value = "${progress.repeatedNewTodayByPlan} / $perDay",
                 label = "Repeated today",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
     }
 }
 
 @Composable
-private fun TodayCard(details: LearningPlanDetails, onFindPlaylists: () -> Unit) {
+private fun TodayCard(
+    details: LearningPlanDetails,
+    onFindPlaylists: () -> Unit,
+    isWide: Boolean,
+    modifier: Modifier = Modifier
+) {
     val perDay = details.plan.wordsPerDay
     val learned = details.progress.learnedToday
+    val isDone = details.completedToday || learned >= perDay
+    val accent = if (isDone) AppTheme.PrimaryGreen else AppTheme.PrimaryColor
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = BigCardShape,
         color = AppTheme.SecondaryBack,
-        border = BorderStroke(1.dp, AppTheme.PrimaryColor.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "TODAY",
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberLabelFontSize(),
-                letterSpacing = 2.sp
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "$learned / $perDay",
-                color = AppTheme.PrimaryText,
-                fontSize = rememberFontSize() * 2f,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "words learned today",
-                color = AppTheme.SecondaryText,
-                fontSize = rememberFontSize()
-            )
-            Spacer(Modifier.height(14.dp))
-            SegmentedProgress(done = learned, total = perDay)
-            Spacer(Modifier.height(14.dp))
-
-            if (details.completedToday || learned >= perDay) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = AppTheme.PrimaryGreen,
-                        modifier = Modifier.size(rememberIconSize())
-                    )
-                    Spacer(Modifier.width(8.dp))
+        Column(
+            modifier = Modifier.fillMaxHeight().padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Plan completed for today",
-                        color = AppTheme.PrimaryGreen,
-                        fontSize = rememberFontSize()
+                        text = if (isDone) "COMPLETED" else "CONTINUE",
+                        color = accent,
+                        fontSize = rememberLabelFontSize(),
+                        letterSpacing = 2.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isDone) "Plan done\nfor today" else "${(perDay - learned).coerceAtLeast(0)} words\nto learn today",
+                        color = AppTheme.PrimaryText,
+                        fontSize = rememberFontSize() * (if (isWide) 1.3f else 1.1f),
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start
                     )
                 }
-            } else {
-                Button(
-                    onClick = onFindPlaylists,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AppTheme.PrimaryColor,
-                        contentColor = AppTheme.PrimaryBack
-                    )
+                Spacer(Modifier.width(12.dp))
+                // Круглая кнопка Run (как в дизайне); при выполненном плане показываем отметку
+                Box(
+                    modifier = Modifier
+                        .size(rememberIconSize() * (if (isWide) 1.6f else 1.4f))
+                        .clip(CircleShape)
+                        .background(accent)
+                        .then(if (isDone) Modifier else Modifier.clickable(onClick = onFindPlaylists)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(rememberIconSize()))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Find playlists for my plan", fontSize = rememberFontSize())
+                    Icon(
+                        if (isDone) Icons.Filled.Check else Icons.Filled.PlayArrow,
+                        contentDescription = if (isDone) "Done" else "Run",
+                        tint = AppTheme.PrimaryBack,
+                        modifier = Modifier.size(rememberIconSize() * 0.8f)
+                    )
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            SegmentedProgress(done = learned, total = perDay)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "$learned / $perDay DONE",
+                color = AppTheme.SecondaryText,
+                fontSize = rememberLabelFontSize(),
+                letterSpacing = 1.sp
+            )
         }
     }
 }
