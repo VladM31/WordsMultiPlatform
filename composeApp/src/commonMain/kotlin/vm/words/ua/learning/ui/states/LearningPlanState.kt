@@ -11,9 +11,10 @@ data class LearningPlanState(
     val type: PlanStatus = PlanStatus.UNDEFINED,
     val learningPlan: LearningPlan? = null,
     val detailsState: DetailsState? = null,
-    val learnedWordsToDay: Int = 1,
+    val learnedWordsToDay: Int = 0,
     val addedWords: Int = 0,
     val learnedWords: Int = 0,
+    val dayStreak: Int = 0,
     val isLoading: Boolean = true,
     override val errorMessage: ErrorMessage? = null
 ) : ErrorableState {
@@ -23,6 +24,6 @@ data class LearningPlanState(
         val wordsPerDay: Int,
         val nativeLang: Language,
         val learningLang: Language,
-        val cefr: CEFR
+        val cefrs: Set<CEFR>
     )
 }

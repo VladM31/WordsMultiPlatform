@@ -7,12 +7,19 @@ import org.kodein.di.provider
 import vm.words.ua.learning.ui.vms.LearningHistoryListViewModel
 import vm.words.ua.learning.ui.vms.LearningPlanViewModel
 import vm.words.ua.learning.ui.vms.StatisticLearningHistoryViewModel
+import vm.words.ua.main.ui.vms.HomeViewModel
 
 internal val learningViewModelDi = DI.Module("LearningViewModelDi") {
     bind<LearningPlanViewModel>() with provider {
         LearningPlanViewModel(
-            learningHistoryManager = instance(),
             learningPlanManager = instance()
+        )
+    }
+
+    bind<HomeViewModel>() with provider {
+        HomeViewModel(
+            learningPlanManager = instance(),
+            userCacheManager = instance()
         )
     }
 

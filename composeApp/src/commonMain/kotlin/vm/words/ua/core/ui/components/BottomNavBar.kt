@@ -2,6 +2,7 @@ package vm.words.ua.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Home
@@ -12,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -110,6 +113,12 @@ fun Item(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = columnModifier
     ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (isSelected) AppTheme.PrimaryColor.copy(alpha = 0.18f) else Color.Transparent)
+                .padding(horizontal = 14.dp, vertical = 2.dp)
+        ) {
         IconButton(
             enabled = isSelected.not(),
             onClick = { onNavigate(thisScreen) },
@@ -121,6 +130,7 @@ fun Item(
                 modifier = Modifier.fillMaxSize(),
                 tint = if (isSelected) AppTheme.PrimaryColor else AppTheme.PrimaryColorDark
             )
+        }
         }
         Text(
             text = text,

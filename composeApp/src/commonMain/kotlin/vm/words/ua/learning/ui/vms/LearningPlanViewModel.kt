@@ -8,24 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import vm.words.ua.core.domain.models.PagedModels
-import vm.words.ua.core.domain.models.Range
+import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.models.ErrorMessage
-import vm.words.ua.learning.domain.managers.LearningHistoryManager
 import vm.words.ua.learning.domain.managers.LearningPlanManager
-import vm.words.ua.learning.domain.models.CountLearningHistory
-import vm.words.ua.learning.domain.models.LearningHistoryFilter
 import vm.words.ua.learning.domain.models.LearningPlan
-import vm.words.ua.learning.domain.models.enums.LearningHistoryType
 import vm.words.ua.learning.domain.models.enums.PlanStatus
 import vm.words.ua.learning.ui.actions.LearningPlanAction
 import vm.words.ua.learning.ui.states.LearningPlanState
 
 class LearningPlanViewModel(
-    private val learningHistoryManager: LearningHistoryManager,
     private val learningPlanManager: LearningPlanManager
 ) : ViewModel() {
 
@@ -43,6 +35,7 @@ class LearningPlanViewModel(
                     it.copy(detailsState = null)
                 }
             }
+
             is LearningPlanAction.ReFetchPlan -> fetch()
             is LearningPlanAction.ModifyPlan -> handleModifyPlan()
             is LearningPlanAction.UpdateLearningLang -> {
@@ -63,20 +56,26 @@ class LearningPlanViewModel(
                 }
             }
 
-            is LearningPlanAction.UpdateCefr -> {
+            is LearningPlanAction.ToggleCefr -> {
                 mutableState.update {
                     val detailsState = it.detailsState ?: return@update it
-                    it.copy(
-                        detailsState = detailsState.copy(cefr = action.cefr)
-                    )
+                    val cefrs = detailsState.cefrs
+                    val newCefrs = if (cefrs.contains(action.cefr)) {
+                        // должен остаться хотя бы один уровень
+                        if (cefrs.size == 1) cefrs else cefrs - action.cefr
+                    } else {
+                        cefrs + action.cefr
+                    }
+                    it.copy(detailsState = detailsState.copy(cefrs = newCefrs))
                 }
             }
 
             is LearningPlanAction.IncreaseWordsPerDay -> {
                 mutableState.update {
                     val detailsState = it.detailsState ?: return@update it
+                    val newWordsPerDay = (detailsState.wordsPerDay + 1).coerceAtMost(100)
                     it.copy(
-                        detailsState = detailsState.copy(wordsPerDay = detailsState.wordsPerDay + 1)
+                        detailsState = detailsState.copy(wordsPerDay = newWordsPerDay)
                     )
                 }
             }
@@ -102,7 +101,7 @@ class LearningPlanViewModel(
             wordsPerDay = details.wordsPerDay,
             nativeLang = details.nativeLang,
             learningLang = details.learningLang,
-            cefr = details.cefr,
+            cefrs = details.cefrs,
             createdAt = Clock.System.now()
         )
 
@@ -127,11 +126,12 @@ class LearningPlanViewModel(
     }
 
     private fun handleModifyPlan() {
-        val detailsState: LearningPlanState.DetailsState = LearningPlanState.DetailsState(
-            nativeLang = state.value.learningPlan?.nativeLang ?: Language.UKRAINIAN,
-            learningLang = state.value.learningPlan?.learningLang ?: Language.ENGLISH,
-            cefr = state.value.learningPlan?.cefr ?: vm.words.ua.core.domain.models.enums.CEFR.A1,
-            wordsPerDay = state.value.learningPlan?.wordsPerDay ?: 1
+        val plan = state.value.learningPlan
+        val detailsState = LearningPlanState.DetailsState(
+            nativeLang = plan?.nativeLang ?: Language.UKRAINIAN,
+            learningLang = plan?.learningLang ?: Language.ENGLISH,
+            cefrs = plan?.cefrs?.takeIf { it.isNotEmpty() } ?: setOf(CEFR.A1),
+            wordsPerDay = plan?.wordsPerDay ?: 1
         )
 
         mutableState.update {
@@ -142,25 +142,24 @@ class LearningPlanViewModel(
     private fun fetch() {
         viewModelScope.launch(Dispatchers.Default) {
             try {
-                val plane = learningPlanManager.fetchLearningPlan()
-                if (plane == null) {
+                val details = learningPlanManager.fetchLearningPlanDetails()
+                if (details == null) {
                     mutableState.value = mutableState.value.copy(
                         type = PlanStatus.CREATE,
+                        learningPlan = null,
                         isLoading = false,
                         detailsState = null
                     )
                     return@launch
                 }
 
-                val learnedWordsToDay = toLearnedWordsToDay(plane)
-                val countMap = learningHistoryManager.getCount().toMap()
-
                 mutableState.value = state.value.copy(
                     type = PlanStatus.EDIT,
-                    learningPlan = plane,
-                    learnedWordsToDay = learnedWordsToDay,
-                    addedWords = countMap[LearningHistoryType.CREATE] ?: 0,
-                    learnedWords = countMap[LearningHistoryType.UPDATE] ?: 0,
+                    learningPlan = details.plan,
+                    learnedWordsToDay = details.progress.learnedToday,
+                    addedWords = details.progress.createdTotalByPlan,
+                    learnedWords = details.progress.repeatedTotalByPlan,
+                    dayStreak = details.dayStreak,
                     isLoading = false,
                     detailsState = null
                 )
@@ -172,28 +171,5 @@ class LearningPlanViewModel(
                     )
             }
         }
-    }
-
-    private suspend fun toLearnedWordsToDay(plan: LearningPlan): Int {
-        val now = Clock.System.now()
-        val today = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
-        val historyFilter = LearningHistoryFilter(date = Range.of(today));
-
-        val typeGroup = learningHistoryManager.getLearningHistory(historyFilter).content.filter {
-            it.cefr == plan.cefr && it.learningLang == plan.learningLang && it.nativeLang == plan.nativeLang
-        }.groupBy { it.type }
-
-        val addedToday = typeGroup[LearningHistoryType.CREATE] ?: return 0
-        val learnedToday = typeGroup[LearningHistoryType.UPDATE]?.groupBy { it.wordId } ?: return 0
-
-        return addedToday.count { learnedToday.containsKey(it.wordId) }
-    }
-
-    private fun PagedModels<CountLearningHistory>.toMap(): Map<LearningHistoryType, Int> {
-        val map = mutableMapOf<LearningHistoryType, Int>()
-
-        content.forEach { map[it.type] = it.count }
-
-        return map
     }
 }

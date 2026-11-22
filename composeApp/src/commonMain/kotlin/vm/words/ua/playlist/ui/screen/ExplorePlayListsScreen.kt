@@ -55,6 +55,13 @@ fun ExplorePlayListsScreen(
         }
     }
 
+    // Initial filter passed on navigation (e.g. from the learning plan card on Home)
+    LaunchedEffect(Unit) {
+        val initial = navController.getParam<PublicPlayListCountFilter>() ?: return@LaunchedEffect
+        navController.clearParam()
+        viewModel.sent(ExplorePlayListsAction.UpdateFilter(initial))
+    }
+
     // Check for returned filter from filter screen
     LaunchedEffect(navController.currentRoute) {
         val returnValue = navController.getReturnParam<Any>() ?: return@LaunchedEffect

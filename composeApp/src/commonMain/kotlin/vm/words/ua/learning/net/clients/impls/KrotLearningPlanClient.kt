@@ -7,6 +7,7 @@ import io.ktor.http.*
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.learning.net.clients.LearningPlanClient
 import vm.words.ua.learning.net.requests.LearningPlanRequest
+import vm.words.ua.learning.net.responds.LearningPlanDetailsResponse
 import vm.words.ua.learning.net.responds.LearningPlanResponse
 
 class KrotLearningPlanClient(
@@ -27,6 +28,27 @@ class KrotLearningPlanClient(
         // Пробуем десериализовать тело, ловим исключения
         return try {
             response.body<LearningPlanResponse?>()
+        } catch (e: Exception) {
+            println("Failed to parse body: $e")
+            null
+        }
+    }
+
+    override suspend fun getPlanDetails(
+        token: String,
+        zoneId: String,
+        utcOffsetMinutes: Int
+    ): LearningPlanDetailsResponse? {
+        val response = client.get(baseUrl) {
+            headers { header("Authorization", "Bearer $token") }
+            parameter("zoneId", zoneId)
+            parameter("utcOffsetMinutes", utcOffsetMinutes)
+        }
+        if (response.contentLength() == 0L) {
+            return null
+        }
+        return try {
+            response.body<LearningPlanDetailsResponse?>()
         } catch (e: Exception) {
             println("Failed to parse body: $e")
             null

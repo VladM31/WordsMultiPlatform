@@ -1,10 +1,14 @@
 package vm.words.ua.learning.domain.managers.impls
 
 import vm.words.ua.core.domain.managers.UserCacheManager
+import vm.words.ua.core.utils.DeviceTimeZone
 import vm.words.ua.learning.domain.managers.LearningPlanManager
 import vm.words.ua.learning.domain.models.LearningPlan
+import vm.words.ua.learning.domain.models.LearningPlanDetails
+import vm.words.ua.learning.domain.models.LearningProgress
 import vm.words.ua.learning.net.clients.LearningPlanClient
 import vm.words.ua.learning.net.requests.LearningPlanRequest
+import vm.words.ua.learning.net.responds.LearningPlanDetailsResponse
 import vm.words.ua.learning.net.responds.LearningPlanResponse
 
 
@@ -23,6 +27,11 @@ class LearningPlanManagerImpl(
         }
     }
 
+    override suspend fun fetchLearningPlanDetails(): LearningPlanDetails? {
+        val zone = DeviceTimeZone.current()
+        return learningPlanClient.getPlanDetails(token, zone.zoneId, zone.utcOffsetMinutes)?.toModel()
+    }
+
     override suspend fun createLearningPlan(learningPlan: LearningPlan): LearningPlan {
         return learningPlanClient.createPlan(token, learningPlan.toRequest()).toModel()
     }
@@ -36,17 +45,40 @@ class LearningPlanManagerImpl(
             wordsPerDay = wordsPerDay,
             nativeLang = nativeLang,
             learningLang = learningLang,
-            cefr = cefr,
+            cefrs = cefrs,
             createdAt = createdAt
         )
     }
 
+    private fun LearningPlanDetailsResponse.toModel(): LearningPlanDetails {
+        return LearningPlanDetails(
+            plan = LearningPlan(
+                wordsPerDay = wordsPerDay,
+                nativeLang = nativeLang,
+                learningLang = learningLang,
+                cefrs = cefrs,
+                createdAt = createdAt
+            ),
+            progress = LearningProgress(
+                createdTodayByPlan = progress.createdTodayByPlan.toInt(),
+                createdTotalByPlan = progress.createdTotalByPlan.toInt(),
+                repeatedNewTodayByPlan = progress.repeatedNewTodayByPlan.toInt(),
+                repeatedTotalByPlan = progress.repeatedTotalByPlan.toInt()
+            ),
+            dayStreak = dayStreak,
+            completedToday = completedToday
+        )
+    }
+
     private fun LearningPlan.toRequest(): LearningPlanRequest {
+        val zone = DeviceTimeZone.current()
         return LearningPlanRequest(
             wordsPerDay = wordsPerDay,
             nativeLang = nativeLang,
             learningLang = learningLang,
-            cefr = cefr
+            cefrs = cefrs,
+            zoneId = zone.zoneId,
+            utcOffsetMinutes = zone.utcOffsetMinutes
         )
     }
 }

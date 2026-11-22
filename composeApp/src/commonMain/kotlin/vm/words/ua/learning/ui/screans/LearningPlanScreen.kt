@@ -22,6 +22,7 @@ import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.AppToolBar
 import vm.words.ua.core.ui.components.ErrorMessageBox
+import vm.words.ua.core.ui.components.MultiSelect
 import vm.words.ua.core.ui.components.SingleSelectInput
 import vm.words.ua.core.utils.*
 import vm.words.ua.di.rememberInstance
@@ -229,16 +230,14 @@ private fun ModifyPlan(
                     verticalAlignment = CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    SingleSelectInput(
-                        value = plan.cefr,
+                    MultiSelect(
                         items = CEFR.entries,
-                        label = "Language level",
+                        selected = plan.cefrs,
+                        label = "Language levels",
                         toLabel = { it.name },
-                        showNone = false,
-                        noneLabel = "",
                         modifier = Modifier.widthIn(max = 500.dp),
-                        onSelect = {
-                            viewModel.sent(LearningPlanAction.UpdateCefr(it ?: return@SingleSelectInput))
+                        onToggle = {
+                            viewModel.sent(LearningPlanAction.ToggleCefr(it))
                         }
                     )
                 }
@@ -339,7 +338,7 @@ private fun AllTimeBox(state: LearningPlanState) {
 
 
         Text(
-            text = state.learningPlan?.cefr?.name.orEmpty(),
+            text = state.learningPlan?.cefrs.orEmpty().sorted().joinToString(", ") { it.name },
             color = AppTheme.PrimaryColor,
             fontSize = rememberFontSize()
         )

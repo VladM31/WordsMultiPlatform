@@ -9,5 +9,7 @@ data class LearningPlanRequest(
     val wordsPerDay: Int,
     val nativeLang: Language,
     val learningLang: Language,
-    val cefr: CEFR,
+    val cefrs: Set<CEFR>,
+    val zoneId: String? = null,
+    val utcOffsetMinutes: Int? = null
 )

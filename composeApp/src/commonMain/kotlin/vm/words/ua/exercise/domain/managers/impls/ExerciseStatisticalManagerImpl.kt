@@ -98,7 +98,7 @@ class ExerciseStatisticalManagerImpl(
             wordsPerDay = this.wordsPerDay,
             nativeLang = this.nativeLang.shortName,
             learningLang = this.learningLang.shortName,
-            cefr = this.cefr.name,
+            cefr = this.cefrs.minOrNull()?.name.orEmpty(),
             dateOfCreation = this.createdAt.toLocalDateTime(
                 TimeZone.currentSystemDefault()
             ).toString()

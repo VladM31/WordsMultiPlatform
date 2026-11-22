@@ -1,0 +1,54 @@
+package vm.words.ua.main.ui.vms
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import vm.words.ua.core.domain.managers.UserCacheManager
+import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.learning.domain.managers.LearningPlanManager
+import vm.words.ua.main.ui.states.HomeState
+
+class HomeViewModel(
+    private val learningPlanManager: LearningPlanManager,
+    private val userCacheManager: UserCacheManager
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(initialState())
+    val state: StateFlow<HomeState> = mutableState
+
+    init {
+        fetch()
+    }
+
+    fun refresh() = fetch()
+
+    private fun initialState(): HomeState {
+        val user = runCatching { userCacheManager.user }.getOrNull()
+        return HomeState(
+            firstName = user?.firstName.orEmpty(),
+            lastName = user?.lastName.orEmpty()
+        )
+    }
+
+    private fun fetch() {
+        viewModelScope.launch(Dispatchers.Default) {
+            mutableState.value = mutableState.value.copy(isLoading = true, errorMessage = null)
+            try {
+                val details = learningPlanManager.fetchLearningPlanDetails()
+                mutableState.value = mutableState.value.copy(
+                    planDetails = details,
+                    isLoading = false
+                )
+            } catch (e: Exception) {
+                e.printStackTrace()
+                mutableState.value = mutableState.value.copy(
+                    isLoading = false,
+                    errorMessage = ErrorMessage(message = e.message ?: "Failed to load learning plan")
+                )
+            }
+        }
+    }
+}

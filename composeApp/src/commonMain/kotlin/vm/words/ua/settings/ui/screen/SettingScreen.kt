@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
@@ -44,12 +42,6 @@ fun SettingScreen(
         listOf(
             GridButtonItem("History", icon = Icons.Outlined.Schedule) {
                 navController.navigate(Screen.StatisticLearningHistory)
-            },
-            GridButtonItem("Plan", icon = Icons.Filled.DateRange) {
-                navController.navigate(Screen.LeaningPlan)
-            },
-            GridButtonItem("Profile", icon = Icons.Filled.Person) {
-                navController.navigate(Screen.Profile)
             },
             GridButtonItem("Theme", icon = Icons.Outlined.Palette) {
                 navController.navigate(Screen.Theme)

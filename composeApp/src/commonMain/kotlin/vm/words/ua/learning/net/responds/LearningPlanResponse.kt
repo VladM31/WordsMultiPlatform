@@ -10,7 +10,30 @@ data class LearningPlanResponse(
     val wordsPerDay: Int,
     val nativeLang: Language,
     val learningLang: Language,
-    val cefr: CEFR,
+    val cefrs: Set<CEFR> = emptySet(),
     val createdAt: Instant,
     val updatedAt: Instant
+)
+
+@Serializable
+data class LearningProgressResponse(
+    val createdTodayByPlan: Long = 0,
+    val createdTotal: Long = 0,
+    val createdTotalByPlan: Long = 0,
+    val repeatedNewTodayByPlan: Long = 0,
+    val repeatedTotal: Long = 0,
+    val repeatedTotalByPlan: Long = 0
+)
+
+@Serializable
+data class LearningPlanDetailsResponse(
+    val wordsPerDay: Int,
+    val nativeLang: Language,
+    val learningLang: Language,
+    val cefrs: Set<CEFR> = emptySet(),
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val progress: LearningProgressResponse = LearningProgressResponse(),
+    val dayStreak: Int = 0,
+    val completedToday: Boolean = false
 )
