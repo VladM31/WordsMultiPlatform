@@ -50,7 +50,7 @@ fun SideNavBar(
     currentHintStep: ViewHintStep? = null,
     onNavigate: (Screen) -> Unit,
 ) {
-    val width = if (compact) CompactRailWidth else (240 * rememberScaleFactor()).dp
+    val width = if (compact) CompactRailWidth else (200 * rememberScaleFactor().coerceAtMost(1.2f)).dp
     val horizontalPadding = if (compact) 8.dp else 16.dp
     val verticalPadding = if (compact) 8.dp else 24.dp
 
@@ -69,7 +69,7 @@ fun SideNavBar(
                 Text(
                     text = "Study Words",
                     color = AppTheme.PrimaryColor,
-                    fontSize = rememberFontSize() * 0.8f,
+                    fontSize = rememberFontSize() * 0.6f,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
@@ -177,15 +177,15 @@ private fun SideItem(
             .clip(CircleShape)
             .background(background)
             .clickable(enabled = !isSelected) { onNavigate(thisScreen) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = text, tint = contentColor, modifier = Modifier.size(rememberIconSize() * 0.75f))
+        Icon(icon, contentDescription = text, tint = contentColor, modifier = Modifier.size(rememberIconSize() * 0.5f))
         Spacer(Modifier.width(12.dp))
         Text(
             text = text,
             color = contentColor,
-            fontSize = rememberFontSize() * 0.85f,
+            fontSize = rememberFontSize() * 0.6f,
             maxLines = 1,
             softWrap = false,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
