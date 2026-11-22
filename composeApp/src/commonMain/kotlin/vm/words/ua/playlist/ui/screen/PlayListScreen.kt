@@ -1,23 +1,13 @@
 package vm.words.ua.playlist.ui.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.AppToolBar
-import vm.words.ua.core.ui.components.BottomNavBar
+import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
@@ -64,10 +54,10 @@ fun PlayListScreen(
         }
     }
 
-    Column(
+    NavScaffold(
+        currentRoute = Screen.PlayList,
+        onNavigate = { route -> navController.navigateAndClear(route) },
         modifier = modifier
-            .fillMaxSize()
-            .background(AppTheme.PrimaryBack)
     ) {
         AppToolBar(
             title = "Your Playlists",
@@ -100,11 +90,6 @@ fun PlayListScreen(
             },
             onPin = { playListId -> viewModel.sent(PlayListAction.Pin(playListId)) },
             onUnPin = { playListId -> viewModel.sent(PlayListAction.UnPin(playListId)) }
-        )
-
-        BottomNavBar(
-            currentRoute = Screen.PlayList,
-            onNavigate = { route -> navController.navigateAndClear(route) }
         )
     }
 

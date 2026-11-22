@@ -368,6 +368,7 @@ fun CreatePlanCard(
                 text = "Pick languages, level and daily goal to track your progress and streak",
                 color = AppTheme.SecondaryText,
                 fontSize = rememberFontSize() * 0.85,
+                lineHeight = rememberFontSize() * 0.95,
                 textAlign = TextAlign.Start
             )
         }

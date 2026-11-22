@@ -26,10 +26,8 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import vm.words.ua.core.ui.AppTheme
-import vm.words.ua.core.ui.components.BottomNavBar
-import vm.words.ua.core.ui.components.GridButtonItem
-import vm.words.ua.core.ui.components.SideNavBar
-import vm.words.ua.core.ui.components.SwipeListener
+import vm.words.ua.core.ui.components.*
+import vm.words.ua.core.utils.getScaleFactor
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.main.ui.components.CreatePlanCard
@@ -82,7 +80,7 @@ fun HomeScreen(
                 .background(AppTheme.PrimaryBack)
         ) {
             // Классы ширины: телефон < 600dp, планшет < 960dp, десктоп (боковая панель) >= 960dp
-            val isDesktop = maxWidth >= 960.dp
+            val isDesktop = maxWidth >= SideNavMinWidth
             val isWide = maxWidth >= 600.dp
             val columns = if (isWide) 3 else 2
             val gap = if (isWide) 16.dp else 12.dp
@@ -98,7 +96,8 @@ fun HomeScreen(
             }
 
             // Минимальная высота карточки по соотношению сторон; при длинном названии карточка растёт
-            val contentWidth = (if (isDesktop) maxWidth - 241.dp else maxWidth).coerceAtMost(1200.dp) - sidePadding * 2
+            val contentWidth =
+                (if (isDesktop) maxWidth - (241 * getScaleFactor(maxWidth)).dp else maxWidth).coerceAtMost(1200.dp) - sidePadding * 2
             val cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / cardRatio
 
             val navigate: (Screen) -> Unit = { route -> navController.navigateAndClear(route) }

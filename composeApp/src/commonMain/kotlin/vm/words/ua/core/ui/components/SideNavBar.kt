@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
+import vm.words.ua.core.utils.rememberScaleFactor
 import vm.words.ua.navigation.Screen
 import vm.words.ua.utils.hints.ui.utils.ViewHintStep
 import vm.words.ua.utils.hints.ui.utils.viewHint
@@ -38,7 +39,7 @@ fun SideNavBar(
     Row(modifier = modifier.fillMaxHeight()) {
         Column(
             modifier = Modifier
-                .width(240.dp)
+                .width((240 * rememberScaleFactor()).dp)
                 .fillMaxHeight()
                 .background(AppTheme.PrimaryBack)
                 .padding(horizontal = 16.dp, vertical = 24.dp),
@@ -47,7 +48,7 @@ fun SideNavBar(
             Text(
                 text = "Study Words",
                 color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize() * 0.9f,
+                fontSize = rememberFontSize() * 0.8f,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
