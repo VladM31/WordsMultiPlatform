@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import kotlin.math.abs
 
 private const val SWIPE_THRESHOLD = 50f
@@ -33,8 +33,11 @@ fun SwipeHandler(
                     val event = awaitPointerEvent()
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!change.pressed) break
-                    totalX += change.positionChange().x
-                    totalY += change.positionChange().y
+                    // Игнорируем consumed: вложенные scrollable (verticalScroll/LazyColumn) потребляют
+                    // изменения, и positionChange() возвращал 0 -> свайп не распознавался.
+                    val delta = change.positionChangeIgnoreConsumed()
+                    totalX += delta.x
+                    totalY += delta.y
                 }
 
                 val absX = abs(totalX)

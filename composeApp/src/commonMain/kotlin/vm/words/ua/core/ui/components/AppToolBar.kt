@@ -62,7 +62,11 @@ fun AppToolBar(
     additionalButtonStepHint: ViewHintStep? = null,
     additionalButtonTooltip: AdditionalButtonTooltip? = null,
 ) {
-    SwipeListener(onSwipeRight = onRightSwipe)
+    // Не регистрируем слушатель без обработчика: иначе null затирает onSwipeRight самого экрана
+    // (тулбар теперь внутри BoxWithConstraints в NavScaffold, и его эффекты выполняются позже).
+    if (onRightSwipe != null) {
+        SwipeListener(onSwipeRight = onRightSwipe)
+    }
 
     BoxWithConstraints(
         modifier = modifier

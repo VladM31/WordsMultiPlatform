@@ -183,10 +183,12 @@ fun HomeScreen(
                                 )
                             }
 
+                            val quickFontSize = rememberFontSize() * if (isWide) 1.1f else 0.8f
+
                             Text(
                                 text = "Quick actions",
                                 color = AppTheme.PrimaryText,
-                                fontSize = rememberFontSize() * 1.1f,
+                                fontSize = quickFontSize,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
