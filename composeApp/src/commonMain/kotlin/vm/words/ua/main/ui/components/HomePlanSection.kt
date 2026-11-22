@@ -22,6 +22,7 @@ import vm.words.ua.playlist.domain.models.filters.PublicPlayListCountFilter
 fun HomePlanSection(
     state: HomeState,
     isWide: Boolean,
+    compactStats: Boolean,
     onOpenPlan: () -> Unit,
     onFindPlaylists: (PublicPlayListCountFilter) -> Unit,
     onRetry: () -> Unit,
@@ -38,6 +39,7 @@ fun HomePlanSection(
         details != null -> PlanCard(
             details = details,
             isWide = isWide,
+            compactStats = compactStats,
             onOpenPlan = onOpenPlan,
             onFindPlaylists = { onFindPlaylists(details.toPlaylistFilter()) }
         )

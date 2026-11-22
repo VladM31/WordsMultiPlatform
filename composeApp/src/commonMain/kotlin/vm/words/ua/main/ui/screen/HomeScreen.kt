@@ -1,6 +1,5 @@
 package vm.words.ua.main.ui.screen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,9 +12,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import vm.words.ua.core.ui.AppTheme
-import vm.words.ua.core.ui.components.BottomNavBar
-import vm.words.ua.core.ui.components.SideNavBar
+import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.main.ui.components.*
@@ -54,77 +51,57 @@ fun HomeScreen(
     SimpleHintHost(
         onNext = hintController.doNext,
     ) {
-        BoxWithConstraints(
-            modifier = modifier
-                .fillMaxSize()
-                .background(AppTheme.PrimaryBack)
+        NavScaffold(
+            currentRoute = Screen.Home,
+            onNavigate = { route -> navController.navigateAndClear(route) },
+            modifier = modifier,
+            playListHintStep = HomeScreenHintStep.PLAY_LIST_BUTTON,
+            homeHintStep = HomeScreenHintStep.HOME_BUTTON,
+            settingHintStep = HomeScreenHintStep.SETTINGS_BUTTON,
+            currentHintStep = hintController.currentStep
         ) {
-            val layout = rememberHomeLayoutSpec(maxWidth)
-            val navigate: (Screen) -> Unit = { route -> navController.navigateAndClear(route) }
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // maxWidth — область контента без боковой навигации
+                val layout = rememberHomeLayoutSpec(maxWidth)
 
-            Row(modifier = Modifier.fillMaxSize()) {
-                if (layout.isDesktop) {
-                    SideNavBar(
-                        currentRoute = Screen.Home,
-                        playListHintStep = HomeScreenHintStep.PLAY_LIST_BUTTON,
-                        homeHintStep = HomeScreenHintStep.HOME_BUTTON,
-                        settingHintStep = HomeScreenHintStep.SETTINGS_BUTTON,
-                        currentHintStep = hintController.currentStep,
-                        onNavigate = navigate
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Column(
                         modifier = Modifier
-                            .weight(1f)
+                            .widthIn(max = HomeMaxContentWidth)
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = layout.sidePadding, vertical = layout.verticalPadding),
+                        verticalArrangement = Arrangement.spacedBy(layout.sectionSpacing)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = HomeMaxContentWidth)
-                                .fillMaxWidth()
-                                .padding(horizontal = layout.sidePadding, vertical = layout.verticalPadding),
-                            verticalArrangement = Arrangement.spacedBy(layout.sectionSpacing)
-                        ) {
-                            HomeHeader(
-                                dateLabel = dateLabel,
-                                greeting = greeting,
-                                initials = state.initials,
-                                isWide = layout.isWide,
-                                onAvatarClick = { navController.navigate(Screen.Profile) }
-                            )
+                        HomeHeader(
+                            dateLabel = dateLabel,
+                            greeting = greeting,
+                            initials = state.initials,
+                            isWide = layout.isWide,
+                            onAvatarClick = { navController.navigate(Screen.Profile) }
+                        )
 
-                            HomePlanSection(
-                                state = state,
-                                isWide = layout.isWide,
-                                onOpenPlan = { navController.navigate(Screen.LeaningPlan) },
-                                onFindPlaylists = { filter ->
-                                    navController.navigate(Screen.ExplorePlayLists, filter)
-                                },
-                                onRetry = { viewModel.refresh() }
-                            )
+                        HomePlanSection(
+                            state = state,
+                            isWide = layout.isWide,
+                            compactStats = layout.compactStats,
+                            onOpenPlan = { navController.navigate(Screen.LeaningPlan) },
+                            onFindPlaylists = { filter ->
+                                navController.navigate(Screen.ExplorePlayLists, filter)
+                            },
+                            onRetry = { viewModel.refresh() }
+                        )
 
-                            HomeQuickActions(
-                                buttons = buttons,
-                                columns = layout.columns,
-                                gap = layout.gap,
-                                cardMinHeight = layout.cardMinHeight,
-                                spacing = layout.sectionSpacing
-                            )
-                        }
-                    }
-
-                    if (!layout.isDesktop) {
-                        BottomNavBar(
-                            currentRoute = Screen.Home,
-                            playListHintStep = HomeScreenHintStep.PLAY_LIST_BUTTON,
-                            homeHintStep = HomeScreenHintStep.HOME_BUTTON,
-                            settingHintStep = HomeScreenHintStep.SETTINGS_BUTTON,
-                            currentHintStep = hintController.currentStep,
-                            onNavigate = navigate
+                        HomeQuickActions(
+                            buttons = buttons,
+                            columns = layout.columns,
+                            gap = layout.gap,
+                            cardMinHeight = layout.cardMinHeight,
+                            spacing = layout.sectionSpacing
                         )
                     }
                 }

@@ -148,7 +148,8 @@ fun PlanCard(
     onOpenPlan: () -> Unit,
     onFindPlaylists: () -> Unit,
     modifier: Modifier = Modifier,
-    isWide: Boolean = false
+    isWide: Boolean = false,
+    compactStats: Boolean = false
 ) {
     if (!isWide) {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,7 +167,7 @@ fun PlanCard(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            PlanStats(details, Modifier.weight(1f).fillMaxHeight())
+            PlanStats(details, Modifier.weight(1f).fillMaxHeight(), compact = compactStats)
             TodayCard(details, onFindPlaylists, isWide, Modifier.weight(1f).fillMaxHeight())
         }
     }

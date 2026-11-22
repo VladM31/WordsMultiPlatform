@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import vm.words.ua.core.utils.getScaleFactor
 import vm.words.ua.core.utils.rememberIsDesktop
 import vm.words.ua.core.utils.rememberIsWide
 
@@ -17,6 +16,8 @@ import vm.words.ua.core.utils.rememberIsWide
 data class HomeLayoutSpec(
     val isDesktop: Boolean,
     val isWide: Boolean,
+    /** Широкий layout, но область контента узкая (например, телефон в альбомной с боковой панелью). */
+    val compactStats: Boolean,
     val columns: Int,
     val gap: Dp,
     val sidePadding: Dp,
@@ -26,13 +27,13 @@ data class HomeLayoutSpec(
 )
 
 val HomeMaxContentWidth = 1200.dp
-private const val SideNavBaseWidth = 241
 
+/** [areaWidth] — ширина области контента (уже без боковой навигации). */
 @Composable
-fun rememberHomeLayoutSpec(maxWidth: Dp): HomeLayoutSpec {
+fun rememberHomeLayoutSpec(areaWidth: Dp): HomeLayoutSpec {
     val isDesktop = rememberIsDesktop()
     val isWide = rememberIsWide()
-    return remember(isDesktop, isWide, maxWidth) {
+    return remember(isDesktop, isWide, areaWidth) {
         val columns = if (isWide) 3 else 2
         val gap = if (isWide) 16.dp else 12.dp
         val cardRatio = when {
@@ -46,12 +47,11 @@ fun rememberHomeLayoutSpec(maxWidth: Dp): HomeLayoutSpec {
             else -> 16.dp
         }
         // Минимальная высота карточки по соотношению сторон; при длинном названии карточка растёт
-        val availableWidth =
-            if (isDesktop) maxWidth - (SideNavBaseWidth * getScaleFactor(maxWidth)).dp else maxWidth
-        val contentWidth = availableWidth.coerceAtMost(HomeMaxContentWidth) - sidePadding * 2
+        val contentWidth = areaWidth.coerceAtMost(HomeMaxContentWidth) - sidePadding * 2
         HomeLayoutSpec(
             isDesktop = isDesktop,
             isWide = isWide,
+            compactStats = isWide && areaWidth < 800.dp,
             columns = columns,
             gap = gap,
             sidePadding = sidePadding,
