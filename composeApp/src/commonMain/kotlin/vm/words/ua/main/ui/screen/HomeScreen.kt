@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
@@ -183,13 +184,15 @@ fun HomeScreen(
                                 )
                             }
 
-                            val quickFontSize = rememberFontSize() * if (isWide) 1.1f else 0.8f
+                            val quickFontSize = rememberFontSize() * if (isWide) 1.1f else 0.7f
 
                             Text(
                                 text = "Quick actions",
                                 color = AppTheme.PrimaryText,
                                 fontSize = quickFontSize,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                                 buttons.chunked(columns).forEach { row ->
