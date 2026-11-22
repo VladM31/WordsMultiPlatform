@@ -61,11 +61,11 @@ fun SettingScreen(
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val isWide = rememberIsWide()
-            val columns = if (isWide) 3 else 2
+            val columns = 2 // максимум 2 колонки
             val gap = if (isWide) 16.dp else 12.dp
             val sidePadding = if (isWide) 24.dp else 16.dp
-            val ratio = if (isWide) 1.5f else 1.3f
-            val contentWidth = maxWidth.coerceAtMost(1200.dp) - sidePadding * 2
+            val ratio = if (isWide) 1.9f else 1.3f
+            val contentWidth = maxWidth.coerceAtMost(SettingsMaxContentWidth) - sidePadding * 2
             val cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / ratio
 
             Column(
@@ -74,7 +74,7 @@ fun SettingScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 1200.dp)
+                        .widthIn(max = SettingsMaxContentWidth)
                         .fillMaxWidth()
                         .padding(horizontal = sidePadding, vertical = if (isWide) 24.dp else 16.dp),
                     verticalArrangement = Arrangement.spacedBy(gap)
@@ -117,3 +117,5 @@ fun SettingScreen(
 }
 
 
+/** Две колонки на очень широком экране растягивались в огромные карточки — ограничиваем ширину. */
+private val SettingsMaxContentWidth = 760.dp
