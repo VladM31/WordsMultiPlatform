@@ -237,6 +237,80 @@ Rules:
 - Typed errors are `ErrorMessage` subclasses (`GoogleLoginErrorMessage`), so the screen can pick a special reaction
   by type.
 
+### 4.2.1 MVI hard rules
+
+These rules are mandatory. Breaking any of them is a defect, not a style preference.
+
+**One screen = one `State` + one `Action` + one `ViewModel`.**
+
+**ViewModel contract**
+
+1. The only public members of a view model are `val state: StateFlow<XxxState>` and `fun sent(action: XxxAction)`.
+   No other public or internal functions, properties or callbacks (`refresh()`, `onResume()`, `load()`, `retry()`
+   and similar are forbidden). If the screen needs something, it is an `Action`.
+2. The only data a view model owns is its `State`. No other mutable fields (`var hasLoadedOnce`, `private var job`
+   used as logic flags, caches, counters). If the logic needs to remember something, it goes into the `State`
+   (`isLoaded`, `isSaving`). A `Job` kept only to cancel work is the one allowed exception and never affects what the
+   UI shows.
+3. Constants may live in a `companion object` or at the top of the file (`private const val`).
+4. `sent()` is the single entry for everything: user input, lifecycle events ("screen shown again"), retries,
+   dismissing errors, resetting one-shot flags. The screen never calls anything else on the view model.
+5. `when (action)` inside `sent()` is exhaustive with no `else`; a branch is a one-liner or a call to a private
+   function named after the intent.
+6. All state changes go through `mutableState.update { it.copy(...) }`. Never assign `mutableState.value` from
+   a coroutine, and never mutate collections in place.
+7. Work runs in `viewModelScope.launch(Dispatchers.Default)`. Every call that can throw is wrapped in `try/catch`
+   that writes `errorMessage` into the state and resets loading/saving flags. A failure must never leave the
+   screen stuck in a spinner or lose what the user typed.
+8. A view model has no references to `Composable`, `Context`, `SimpleNavController`, `Color` or resources.
+
+**State contract**
+
+9. `XxxState` is an immutable `data class` where every field has a default, so `XxxState()` is a valid initial state.
+10. The state is the whole truth about the screen: loading and saving flags, form values, loaded data, error, and
+    one-shot flags. If something changes what the user sees, it is in the state.
+11. Derived values are computed properties, not stored fields (`val initials get() = ...`).
+12. The state holds data only: no lambdas, no `Composable`, no navigation objects, no platform types.
+13. Booleans that mean "something was done" (`isLoaded`, `isEnd`) are named as facts, not as commands.
+14. A state field written by exactly one action carries the same name as that action (`SetPassword` -> `password`).
+
+**Action contract**
+
+15. `XxxAction` is a `sealed interface`. Parameterless actions are `data object`, actions with data are
+    `data class` with a single `value` (or a clear name when there are several fields).
+16. Names are imperative commands or past events: `Submit`, `SetUsername`, `ToggleCefr`, `DismissErrorMessage`,
+    `Resume`. Never a name that hints at implementation (`CallApi`, `SetLoadingTrue`).
+17. Lifecycle is an action too: when a screen is shown again and must refresh, it sends `Resume`; the view model
+    decides from its state whether a reload is needed.
+
+**Screen (View) contract**
+
+18. A screen obtains its view model via `rememberInstance<XxxViewModel>()`, reads `state` via `collectAsState()`
+    and talks to the view model only by `viewModel.sent(...)` and by reading `state`.
+19. The screen is the only place that calls navigation. The view model asks for navigation through a state flag; the
+    screen reacts in `LaunchedEffect(flag)` and, for a one-shot flag, resets it right away with an action.
+20. Components in `components/` are stateless: values and lambdas in, no view model, no DI lookups.
+21. The screen decides presentation (layout, wide/compact, dialogs open), the state decides content and status.
+    Purely visual state of one composable (scroll, focus, animation, an open dropdown) stays in `remember`.
+
+**Data flow**
+
+22. Flow is strictly one way: `Screen -> sent(Action) -> ViewModel -> Manager -> Client`, then the result is folded
+    into `State`, and the `Screen` re-renders. Nothing writes to the state from outside the view model.
+23. Two screens never share a view model or read each other's state. Data that must outlive a screen is saved through
+    a manager; the next screen loads it (or receives it through a `Bundle`). A screen that must reflect changes made
+    elsewhere sends `Resume` when it appears.
+24. Validation runs in the view model before the call; an invalid form sets `errorMessage` and returns without
+    touching the network.
+
+**Checklist before committing a view model**
+
+- Public API is exactly `state` and `sent`.
+- No `var` fields that affect logic or UI; everything lives in the state.
+- Every action is handled in the `when`; no `else`.
+- Every `try` resets the loading/saving flags in its `catch`.
+- No navigation, `Context` or `Composable` imports.
+
 ### 4.3 Validation
 
 - `XxxValidator` lives in `ui/validation` and builds a `Validator<XxxState>` from `ValidationScheme`s
