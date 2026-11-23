@@ -158,15 +158,12 @@ private fun BackButton(
         return
     }
 
-    IconButton(
-        onClick = onBackClick ?: {},
-        modifier = Modifier.size(buttonSize)
-    ) {
-        Icon(
-            imageVector = backButtonVector ?: Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "Back",
-            tint = AppTheme.PrimaryColor,
-            modifier = Modifier.size(iconSize)
+    // область кнопки прежняя, чтобы заголовок не сдвигался; сама кнопка единая для всех экранов
+    Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
+        AppBackButton(
+            onClick = onBackClick ?: {},
+            size = buttonSize * 0.85f,
+            icon = backButtonVector ?: Icons.AutoMirrored.Filled.ArrowBack
         )
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
+import vm.words.ua.core.ui.components.AppBackButton
 import vm.words.ua.core.ui.components.ErrorMessageBox
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.core.utils.WideLayoutMinWidth
@@ -137,12 +137,9 @@ private fun PlanHeader(
     onEdit: (() -> Unit)? = null
 ) {
     Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-        PlanRoundButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "Back",
+        AppBackButton(
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterStart),
-            size = 48.dp
+            modifier = Modifier.align(Alignment.CenterStart)
         )
         Text(
             text = title,
