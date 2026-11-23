@@ -12,8 +12,11 @@ import androidx.compose.ui.Modifier
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.kodein.di.instance
+import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
+import vm.words.ua.di.DiContainer
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.main.ui.components.*
 import vm.words.ua.main.ui.hints.HomeScreenHintStep
@@ -30,6 +33,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val viewModel = rememberInstance<HomeViewModel>()
+    val userCacheManager: UserCacheManager by DiContainer.di.instance()
     val state by viewModel.state.collectAsState()
     val hintController = createHomeScreenHintController()
     val isOnline = hasInternet()
@@ -82,7 +86,8 @@ fun HomeScreen(
                             greeting = greeting,
                             initials = state.initials,
                             isWide = layout.isWide,
-                            onAvatarClick = { navController.navigate(Screen.Profile) }
+                            onProfileClick = { navController.navigate(Screen.Profile) },
+                            onLogoutClick = { userCacheManager.clear() }
                         )
 
                         HomePlanSection(

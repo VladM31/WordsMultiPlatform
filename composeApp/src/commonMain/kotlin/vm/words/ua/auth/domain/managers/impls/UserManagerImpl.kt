@@ -1,5 +1,9 @@
 package vm.words.ua.auth.domain.managers.impls
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import vm.words.ua.auth.domain.managers.GoogleApiManager
 import vm.words.ua.auth.domain.managers.TelegramAuthManager
 import vm.words.ua.auth.domain.managers.UserManager
@@ -20,6 +24,8 @@ import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.domain.models.Token
 import vm.words.ua.core.platform.getDeviceName
 import vm.words.ua.core.utils.toPair
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 class UserManagerImpl(
     private val userCacheManager: UserCacheManager,
@@ -77,10 +83,24 @@ class UserManagerImpl(
         if (googleInfo.success.not()) {
             throw IllegalStateException(googleInfo.errorMessage ?: "Google sign-in failed")
         }
-        return OwnershipProof.google(
-            googleInfo.idToken ?: throw IllegalStateException("Google token is null")
-        )
+        val idToken = googleInfo.idToken ?: throw IllegalStateException("Google token is null")
+        val accountEmail = userCacheManager.user.email
+        if (!accountEmail.isNullOrBlank()) {
+            val googleEmail = idToken.emailClaim()
+            if (googleEmail == null || !googleEmail.equals(accountEmail, ignoreCase = true)) {
+                throw IllegalStateException("Confirm with the Google account $accountEmail, not another one")
+            }
+        }
+        return OwnershipProof.google(idToken)
     }
+
+    /** Email из payload Google idToken (JWT). Подпись проверяет бэк, здесь только раннее отсечение чужого аккаунта. */
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun String.emailClaim(): String? = runCatching {
+        val payload = split(".")[1]
+        val json = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(payload).decodeToString()
+        Json.parseToJsonElement(json).jsonObject["email"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
 
     override suspend fun requestTelegramProofCode(purpose: OwnershipPurpose): String {
         val phoneNumber = userCacheManager.user.phoneNumber

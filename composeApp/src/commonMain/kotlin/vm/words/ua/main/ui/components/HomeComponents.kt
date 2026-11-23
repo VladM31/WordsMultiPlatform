@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,10 +38,12 @@ fun HomeHeader(
     dateLabel: String,
     greeting: String,
     initials: String,
-    onAvatarClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier,
     isWide: Boolean = false
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val greetingFontSize = rememberFontSize() * (if (isWide) 0.9f else 0.65f);
 
     Row(
@@ -65,20 +68,44 @@ fun HomeHeader(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .size(rememberIconSize() * (if (isWide) 1.5f else 1.25f))
-                .clip(CircleShape)
-                .background(AppTheme.PrimaryColor)
-                .clickable(onClick = onAvatarClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initials,
-                color = AppTheme.PrimaryBack,
-                fontSize = rememberFontSize() * 0.75f,
-                fontWeight = FontWeight.Bold
-            )
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(rememberIconSize() * (if (isWide) 1.5f else 1.25f))
+                    .clip(CircleShape)
+                    .background(AppTheme.PrimaryColor)
+                    .clickable { menuExpanded = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    color = AppTheme.PrimaryBack,
+                    fontSize = rememberFontSize() * 0.75f,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                containerColor = AppTheme.SecondaryBack
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Profile", color = AppTheme.PrimaryText, fontSize = rememberFontSize() * 0.7f) },
+                    leadingIcon = { Icon(Icons.Filled.Person, null, tint = AppTheme.PrimaryColor) },
+                    onClick = {
+                        menuExpanded = false
+                        onProfileClick()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Logout", color = AppTheme.PrimaryText, fontSize = rememberFontSize() * 0.7f) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = AppTheme.PrimaryColor) },
+                    onClick = {
+                        menuExpanded = false
+                        onLogoutClick()
+                    }
+                )
+            }
         }
     }
 }

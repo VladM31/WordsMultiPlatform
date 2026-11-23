@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
@@ -16,16 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import org.kodein.di.instance
 import vm.words.ua.core.config.AppRemoteConfig
-import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.GridButtonItem
 import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIsWide
-import vm.words.ua.di.DiContainer
 import vm.words.ua.main.ui.components.QuickActionCard
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
@@ -35,8 +31,6 @@ fun SettingScreen(
     navController: SimpleNavController,
     modifier: Modifier = Modifier
 ) {
-    val userCacheManager: UserCacheManager by DiContainer.di.instance()
-
     val buttons = remember {
         listOf(
             GridButtonItem("History", icon = Icons.Outlined.Schedule) {
@@ -47,9 +41,6 @@ fun SettingScreen(
             },
             GridButtonItem("Policy", icon = Icons.Outlined.PrivacyTip) {
                 navController.navigate(Screen.Policy)
-            },
-            GridButtonItem("Log Out", icon = Icons.AutoMirrored.Filled.ExitToApp) {
-                userCacheManager.clear()
             }
         )
     }
