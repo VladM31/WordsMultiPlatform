@@ -62,9 +62,11 @@ fun SettingScreen(
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val isWide = rememberIsWide()
             val columns = 2 // максимум 2 колонки
-            val gap = if (isWide) 16.dp else 12.dp
-            val sidePadding = if (isWide) 24.dp else 16.dp
-            val ratio = if (isWide) 1.9f else 1.3f
+            // телефон в альбомной с боковой панелью: экран «широкий», но область контента узкая и низкая
+            val compact = isWide && maxWidth < 800.dp
+            val gap = if (compact) 8.dp else if (isWide) 16.dp else 12.dp
+            val sidePadding = if (compact) 16.dp else if (isWide) 24.dp else 16.dp
+            val ratio = if (compact) 3.4f else if (isWide) 1.9f else 1.3f
             val contentWidth = maxWidth.coerceAtMost(SettingsMaxContentWidth) - sidePadding * 2
             val cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / ratio
 
@@ -76,7 +78,10 @@ fun SettingScreen(
                     modifier = Modifier
                         .widthIn(max = SettingsMaxContentWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = sidePadding, vertical = if (isWide) 24.dp else 16.dp),
+                        .padding(
+                            horizontal = sidePadding,
+                            vertical = if (compact) 8.dp else if (isWide) 24.dp else 16.dp
+                        ),
                     verticalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     Text(
