@@ -9,6 +9,8 @@ data class HomeState(
     val lastName: String = "",
     val planDetails: LearningPlanDetails? = null,
     val isLoading: Boolean = true,
+    /** Первая загрузка плана завершилась успешно */
+    val isLoaded: Boolean = false,
     override val errorMessage: ErrorMessage? = null
 ) : ErrorableState {
 

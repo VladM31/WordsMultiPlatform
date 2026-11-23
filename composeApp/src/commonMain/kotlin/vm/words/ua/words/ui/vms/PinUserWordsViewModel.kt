@@ -3,14 +3,9 @@ package vm.words.ua.words.ui.vms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vinceglb.filekit.readBytes
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import vm.words.ua.core.domain.managers.ByteContentManager
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.playlist.domain.managers.PinWordPlayListManager
@@ -115,7 +110,8 @@ class PinUserWordsViewModel(
     }
 
     private fun handlePin() {
-        if (state.value.words.isEmpty()) return
+        // повторное нажатие во время запроса или после него дублировало бы слова пользователя
+        if (state.value.words.isEmpty() || state.value.isLoading || state.value.showCompletionMenu) return
 
         setNewValue {
             it.copy(
@@ -201,7 +197,10 @@ class PinUserWordsViewModel(
     }
 
     private fun loadWords(action: PinUserWordsAction.Load) {
-        if (state.value.isInited) return
+        // isLoading выставляется синхронно, до запуска корутины: повторный Load (пересоздание
+        // композиции, например поворот экрана) не должен закрепить слова второй раз
+        if (state.value.isInited || state.value.isLoading) return
+        setNewValue { it.copy(isLoading = true) }
 
         viewModelScope.launch(Dispatchers.Default) {
             val isSubscribed = subscribeCacheManager.isActiveSubscribe()
@@ -221,7 +220,7 @@ class PinUserWordsViewModel(
             }
 
             if (subscribeCacheManager.isActiveSubscribe()) {
-                mutableState.value = state.value.copy(words = words, isInited = true)
+                mutableState.value = state.value.copy(words = words, isInited = true, isLoading = false)
                 return@launch
             }
 
@@ -232,7 +231,8 @@ class PinUserWordsViewModel(
             }
 
             mutableState.value = state.value.copy(
-                isEnd = true
+                isEnd = true,
+                isLoading = false
             )
         }
     }

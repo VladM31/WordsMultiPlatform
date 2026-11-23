@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.learning.domain.managers.LearningPlanManager
+import vm.words.ua.main.ui.actions.HomeAction
 import vm.words.ua.main.ui.states.HomeState
 
 class HomeViewModel(
@@ -26,7 +27,13 @@ class HomeViewModel(
         fetch(startDelayMs = NAV_ANIMATION_MS)
     }
 
-    fun refresh() = fetch()
+    fun sent(action: HomeAction) {
+        when (action) {
+            is HomeAction.Refresh -> fetch()
+            // первую загрузку делает init, поэтому обновляем только уже загруженный Home
+            is HomeAction.Resume -> if (state.value.isLoaded) fetch()
+        }
+    }
 
     private fun initialState(): HomeState {
         val user = runCatching { userCacheManager.user }.getOrNull()
@@ -44,7 +51,8 @@ class HomeViewModel(
                 val details = learningPlanManager.fetchLearningPlanDetails()
                 mutableState.value = mutableState.value.copy(
                     planDetails = details,
-                    isLoading = false
+                    isLoading = false,
+                    isLoaded = true
                 )
             } catch (e: Exception) {
                 e.printStackTrace()

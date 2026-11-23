@@ -7,6 +7,7 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.core.net.responds.PagedRespond
+import vm.words.ua.core.net.utils.throwIfError
 import vm.words.ua.playlist.domain.models.filters.DeletePlayListFilter
 import vm.words.ua.playlist.domain.models.filters.PlayListCountFilter
 import vm.words.ua.playlist.domain.models.filters.PlayListFilter
@@ -29,7 +30,7 @@ class KtorPlayListClient(
                 filter.toQueryMap().forEach { parameter(it.key, it.value) }
             }
 
-            response.body<PagedRespond<PlayListCountRespond>>()
+            response.throwIfError().body<PagedRespond<PlayListCountRespond>>()
         } catch (e: Exception) {
             e.printStackTrace()
             PagedRespond.empty()
@@ -43,7 +44,7 @@ class KtorPlayListClient(
                 filter.toQueryMap().forEach { parameter(it.key, it.value) }
             }
 
-            response.body<PagedRespond<PlayListRespond>>()
+            response.throwIfError().body<PagedRespond<PlayListRespond>>()
         } catch (e: Exception) {
             e.printStackTrace()
             PagedRespond.empty()
@@ -60,7 +61,7 @@ class KtorPlayListClient(
                 filter.toQueryMap().forEach { parameter(it.key, it.value) }
             }
 
-            response.body<PagedRespond<PlayListRespond>>()
+            response.throwIfError().body<PagedRespond<PlayListRespond>>()
         } catch (e: Exception) {
             e.printStackTrace()
             PagedRespond.empty()
@@ -75,7 +76,7 @@ class KtorPlayListClient(
             header("Authorization", "Bearer $token")
             filter.toQueryMap().forEach { parameter(it.key, it.value) }
         }
-        return response.body<PagedRespond<PublicPlayListCountRespond>>()
+        return response.throwIfError().body<PagedRespond<PublicPlayListCountRespond>>()
     }
 
     override suspend fun countRandom(token: String): PlayListCountRespond? {

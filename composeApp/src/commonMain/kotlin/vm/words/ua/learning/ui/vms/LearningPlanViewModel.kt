@@ -73,9 +73,20 @@ class LearningPlanViewModel(
             is LearningPlanAction.IncreaseWordsPerDay -> {
                 mutableState.update {
                     val detailsState = it.detailsState ?: return@update it
-                    val newWordsPerDay = (detailsState.wordsPerDay + 1).coerceAtMost(100)
+                    val newWordsPerDay = (detailsState.wordsPerDay + 1).coerceAtMost(MAX_WORDS_PER_DAY)
                     it.copy(
                         detailsState = detailsState.copy(wordsPerDay = newWordsPerDay)
+                    )
+                }
+            }
+
+            is LearningPlanAction.SetWordsPerDay -> {
+                mutableState.update {
+                    val detailsState = it.detailsState ?: return@update it
+                    it.copy(
+                        detailsState = detailsState.copy(
+                            wordsPerDay = action.count.coerceIn(1, MAX_WORDS_PER_DAY)
+                        )
                     )
                 }
             }
@@ -95,81 +106,96 @@ class LearningPlanViewModel(
     }
 
     private fun handleSubmitPlan() {
-        val details = state.value.detailsState ?: return
+        val current = state.value
+        val form = current.detailsState ?: return
+        if (current.isSaving) return
 
         val newPlan = LearningPlan(
-            wordsPerDay = details.wordsPerDay,
-            nativeLang = details.nativeLang,
-            learningLang = details.learningLang,
-            cefrs = details.cefrs,
+            wordsPerDay = form.wordsPerDay,
+            nativeLang = form.nativeLang,
+            learningLang = form.learningLang,
+            cefrs = form.cefrs,
             createdAt = Clock.System.now()
         )
 
+        mutableState.update { it.copy(isSaving = true) }
         viewModelScope.launch(Dispatchers.Default) {
             try {
-                if (state.value.type == PlanStatus.CREATE) {
-                    learningPlanManager.createLearningPlan(newPlan)
-                } else if (state.value.type == PlanStatus.EDIT) {
+                if (current.type == PlanStatus.EDIT) {
                     learningPlanManager.updateLearningPlan(newPlan)
+                } else {
+                    learningPlanManager.createLearningPlan(newPlan)
                 }
+                // fetch закрывает форму и показывает обновлённый план
                 fetch()
             } catch (e: Exception) {
                 e.printStackTrace()
-                mutableState.value = mutableState.value.copy(
-                    errorMessage = ErrorMessage(message = e.message.orEmpty()),
-                    isLoading = false,
-                    detailsState = null
-                )
+                // форма остаётся открытой, чтобы пользователь не потерял введённое
+                mutableState.update {
+                    it.copy(
+                        errorMessage = ErrorMessage(message = e.message.orEmpty()),
+                        isSaving = false
+                    )
+                }
             }
         }
-
     }
 
     private fun handleModifyPlan() {
-        val plan = state.value.learningPlan
-        val detailsState = LearningPlanState.DetailsState(
-            nativeLang = plan?.nativeLang ?: Language.UKRAINIAN,
-            learningLang = plan?.learningLang ?: Language.ENGLISH,
-            cefrs = plan?.cefrs?.takeIf { it.isNotEmpty() } ?: setOf(CEFR.A1),
-            wordsPerDay = plan?.wordsPerDay ?: 1
-        )
-
-        mutableState.update {
-            it.copy(detailsState = detailsState)
-        }
+        mutableState.update { it.copy(detailsState = formFor(it.learningPlan)) }
     }
+
+    /** Форма для существующего плана или значения по умолчанию для нового. */
+    private fun formFor(plan: LearningPlan?) = LearningPlanState.DetailsState(
+        nativeLang = plan?.nativeLang ?: Language.UKRAINIAN,
+        learningLang = plan?.learningLang ?: Language.ENGLISH,
+        cefrs = plan?.cefrs?.takeIf { it.isNotEmpty() } ?: setOf(CEFR.A1),
+        wordsPerDay = plan?.wordsPerDay ?: DEFAULT_WORDS_PER_DAY
+    )
 
     private fun fetch() {
         viewModelScope.launch(Dispatchers.Default) {
+            // спиннер только когда на экране ещё ничего нет
+            mutableState.update {
+                if (it.details == null && it.detailsState == null) it.copy(isLoading = true) else it
+            }
             try {
                 val details = learningPlanManager.fetchLearningPlanDetails()
-                if (details == null) {
-                    mutableState.value = mutableState.value.copy(
-                        type = PlanStatus.CREATE,
-                        learningPlan = null,
-                        isLoading = false,
-                        detailsState = null
-                    )
-                    return@launch
+                mutableState.update {
+                    if (details == null) {
+                        // плана нет: сразу открываем форму создания
+                        it.copy(
+                            type = PlanStatus.CREATE,
+                            details = null,
+                            detailsState = it.detailsState ?: formFor(null),
+                            isLoading = false,
+                            isSaving = false
+                        )
+                    } else {
+                        it.copy(
+                            type = PlanStatus.EDIT,
+                            details = details,
+                            detailsState = null,
+                            isLoading = false,
+                            isSaving = false
+                        )
+                    }
                 }
-
-                mutableState.value = state.value.copy(
-                    type = PlanStatus.EDIT,
-                    learningPlan = details.plan,
-                    learnedWordsToDay = details.progress.learnedToday,
-                    addedWords = details.progress.createdTotalByPlan,
-                    learnedWords = details.progress.repeatedTotalByPlan,
-                    dayStreak = details.dayStreak,
-                    isLoading = false,
-                    detailsState = null
-                )
             } catch (e: Exception) {
-                mutableState.value =
-                    mutableState.value.copy(
+                e.printStackTrace()
+                mutableState.update {
+                    it.copy(
                         errorMessage = ErrorMessage(message = e.message.orEmpty()),
-                        isLoading = false
+                        isLoading = false,
+                        isSaving = false
                     )
+                }
             }
         }
+    }
+
+    private companion object {
+        const val DEFAULT_WORDS_PER_DAY = 3
+        const val MAX_WORDS_PER_DAY = 100
     }
 }

@@ -1,419 +1,533 @@
 package vm.words.ua.learning.ui.screans
 
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
-import vm.words.ua.core.ui.components.AppToolBar
 import vm.words.ua.core.ui.components.ErrorMessageBox
-import vm.words.ua.core.ui.components.MultiSelect
-import vm.words.ua.core.ui.components.SingleSelectInput
-import vm.words.ua.core.utils.*
+import vm.words.ua.core.ui.components.SwipeListener
+import vm.words.ua.core.utils.WideLayoutMinWidth
+import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.di.rememberInstance
+import vm.words.ua.learning.domain.models.LearningPlanDetails
 import vm.words.ua.learning.domain.models.enums.PlanStatus
 import vm.words.ua.learning.ui.actions.LearningPlanAction
-import vm.words.ua.learning.ui.components.CounterRow
-import vm.words.ua.learning.ui.components.ProgressPieChart
+import vm.words.ua.learning.ui.components.*
 import vm.words.ua.learning.ui.states.LearningPlanState
 import vm.words.ua.learning.ui.vms.LearningPlanViewModel
 import vm.words.ua.navigation.SimpleNavController
 
+private val GapBetweenCards = 16.dp
+private const val STREAK_GOAL_DAYS = 400
+private val QuickWordCounts = listOf(1, 3, 5, 10)
+private val SelectableLanguages = Language.entries.filter { it != Language.UNDEFINED }
+
+/**
+ * Экран плана обучения.
+ * Нет плана: сразу форма создания. Есть план: просмотр, а кнопка Edit открывает ту же форму
+ * с другими надписями. После сохранения показывается обновлённый план, а Home обновляется при возврате.
+ */
 @Composable
 fun LearningPlanScreen(
     navController: SimpleNavController,
     modifier: Modifier = Modifier,
-
-    ) {
+) {
     val viewModel: LearningPlanViewModel = rememberInstance<LearningPlanViewModel>()
     val state by viewModel.state.collectAsState()
 
-
-    val handleBackPress: () -> Unit = {
-        if (viewModel.state.value.detailsState == null) {
-            navController.popBackStack()
-        } else {
+    val onBack: () -> Unit = {
+        val current = viewModel.state.value
+        // из формы редактирования возвращаемся к просмотру, из остальных случаев уходим с экрана
+        if (current.detailsState != null && current.details != null) {
             viewModel.sent(LearningPlanAction.ClearDetailsState)
+        } else {
+            navController.popBackStack()
         }
     }
+    SwipeListener(onSwipeRight = onBack)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Top,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AppToolBar(
-            title = "Learning Plan",
-            onBackClick = handleBackPress,
-            showAdditionalButton = true,
-            additionalButtonVector = Icons.Default.Edit,
-            onAdditionalClick = { viewModel.sent(LearningPlanAction.ModifyPlan) }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideLayoutMinWidth
+        val contentWidth = maxWidth
 
-        )
-        if (state.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 1100.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (wide) 24.dp else 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(GapBetweenCards)
             ) {
-                CircularProgressIndicator(color = AppTheme.PrimaryColor)
-            }
-            return@Column
-        }
-
-        Column(modifier = Modifier.widthIn(max = rememberInterfaceMaxWidth() * 1.5f).fillMaxWidth()) {
-            if (state.learningPlan == null && state.detailsState == null) {
-                CreateBtn(
-                    onClick = {
-                        viewModel.sent(LearningPlanAction.ModifyPlan)
+                val form = state.detailsState
+                val details = state.details
+                when {
+                    state.isLoading -> {
+                        PlanHeader("Learning plan", wide, onBack)
+                        Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = AppTheme.PrimaryColor)
+                        }
                     }
-                )
-                return@Column
-            }
 
-            if (state.detailsState != null) {
-                ModifyPlan(
-                    viewModel = viewModel,
-                    state = state
-                )
-                return@Column
-            }
+                    form != null -> PlanForm(
+                        form = form,
+                        isEdit = state.type == PlanStatus.EDIT,
+                        isSaving = state.isSaving,
+                        wide = wide,
+                        onBack = onBack,
+                        onAction = viewModel::sent
+                    )
 
-            if (state.learningPlan == null) {
-                return@Column
-            }
+                    details != null -> {
+                        PlanHeader(
+                            title = "Learning plan",
+                            wide = wide,
+                            onBack = onBack,
+                            onEdit = { viewModel.sent(LearningPlanAction.ModifyPlan) }
+                        )
+                        PlanView(details, wide, contentWidth)
+                    }
 
-            PlanViewer(state)
+                    else -> {
+                        PlanHeader("Learning plan", wide, onBack)
+                        TextButton(
+                            onClick = { viewModel.sent(LearningPlanAction.ReFetchPlan) },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(
+                                "Couldn't load your plan. Tap to retry",
+                                color = AppTheme.PrimaryColor,
+                                fontSize = rememberFontSize() * 0.7f
+                            )
+                        }
+                    }
+                }
+            }
         }
-    }
 
-    state.errorMessage?.let {
-        ErrorMessageBox(it)
+        state.errorMessage?.let { ErrorMessageBox(it) }
     }
 }
 
 @Composable
-private fun CreateBtn(onClick: () -> Unit) {
-    val fontSize = rememberFontSize() * 1.6f
-
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = CenterVertically
-        ) {
-            TextButton(
-                onClick = onClick,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = AppTheme.PrimaryColor
+private fun PlanHeader(
+    title: String,
+    wide: Boolean,
+    onBack: () -> Unit,
+    onEdit: (() -> Unit)? = null
+) {
+    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+        PlanRoundButton(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "Back",
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+            size = 48.dp
+        )
+        Text(
+            text = title,
+            color = AppTheme.PrimaryText,
+            fontSize = rememberFontSize() * 1.2f,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+        if (onEdit != null) {
+            if (wide) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .clip(CircleShape)
+                        .border(1.5.dp, AppTheme.PrimaryColor, CircleShape)
+                        .clickable(onClick = onEdit)
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Edit, null, tint = AppTheme.PrimaryColor, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Edit",
+                        color = AppTheme.PrimaryColor,
+                        fontSize = rememberFontSize() * 0.7f,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            } else {
+                PlanRoundButton(
+                    icon = Icons.Filled.Edit,
+                    contentDescription = "Edit plan",
+                    onClick = onEdit,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    size = 48.dp
                 )
+            }
+        }
+    }
+}
+
+// ───────────────────────────── Просмотр ─────────────────────────────
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlanView(details: LearningPlanDetails, wide: Boolean, contentWidth: Dp) {
+    val plan = details.plan
+    val progress = details.progress
+    val perDay = plan.wordsPerDay
+    val done = progress.learnedToday
+    val completed = details.completedToday || done >= perDay
+    val accent = if (completed) AppTheme.PrimaryGreen else AppTheme.PrimaryColor
+    val textSize = rememberFontSize()
+
+    val goalCard: @Composable (Modifier) -> Unit = { m ->
+        PlanSurface(m) {
+            PlanCardTitle(Icons.Filled.TrackChanges, "Today's goal")
+            Spacer(Modifier.height(12.dp))
+            PlanGoalRing(
+                done = done,
+                total = perDay,
+                accent = accent,
+                ringSize = if (wide) 220.dp else 200.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "Repeat $perDay new words per day",
+                color = AppTheme.SecondaryText,
+                fontSize = textSize * 0.65f,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.12f))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    if (completed) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
                     contentDescription = null,
-                    modifier = Modifier.size(rememberIconSize())
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Create Plan",
-                    fontSize = fontSize
+                    text = if (completed) "Completed today" else "Not completed today",
+                    color = AppTheme.PrimaryText,
+                    fontSize = textSize * 0.65f,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
+    }
+
+    val languagesCard: @Composable (Modifier) -> Unit = { m ->
+        PlanSurface(m) {
+            PlanCardTitle(Icons.Filled.Public, "Languages")
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlanPill(plan.nativeLang.titleCase, PillStyle.OUTLINED)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = AppTheme.PrimaryColor,
+                    modifier = Modifier.padding(horizontal = 10.dp).size(20.dp)
+                )
+                PlanPill(plan.learningLang.titleCase, PillStyle.FILLED)
+            }
+            Spacer(Modifier.height(20.dp))
+            PlanCardTitle(Icons.Filled.Layers, "Word levels")
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                plan.cefrs.sorted().forEach { PlanPill(it.name, PillStyle.TINTED) }
+            }
+        }
+    }
+
+    val streakCard: @Composable (Modifier) -> Unit = { m ->
+        PlanSurface(m) {
+            PlanCardTitle(Icons.Filled.LocalFireDepartment, "Day streak")
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = details.dayStreak.toString(),
+                    color = AppTheme.PrimaryText,
+                    fontSize = textSize * 1.8f,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "  of $STREAK_GOAL_DAYS days",
+                    color = AppTheme.SecondaryText,
+                    fontSize = textSize * 0.7f,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(AppTheme.PrimaryColor.copy(alpha = 0.15f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth((details.dayStreak.toFloat() / STREAK_GOAL_DAYS).coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(AppTheme.PrimaryColor)
+                )
+            }
+        }
+    }
+
+    if (wide) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(GapBetweenCards)
+        ) {
+            goalCard(Modifier.weight(1f).fillMaxHeight())
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(GapBetweenCards)
+            ) {
+                languagesCard(Modifier.fillMaxWidth())
+                streakCard(Modifier.fillMaxWidth().weight(1f))
+            }
+        }
+    } else {
+        goalCard(Modifier.fillMaxWidth())
+        streakCard(Modifier.fillMaxWidth())
+        languagesCard(Modifier.fillMaxWidth())
+    }
+
+    Text(
+        text = "Progress",
+        color = AppTheme.PrimaryText,
+        fontSize = textSize * 0.8f,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+
+    val tiles = listOf(
+        Triple(Icons.Filled.Add, progress.createdTodayByPlan, "Added today"),
+        Triple(Icons.Filled.Description, progress.createdTotal, "Added in total"),
+        Triple(Icons.Filled.TrackChanges, progress.createdTotalByPlan, "Added by plan"),
+        Triple(Icons.Filled.Repeat, progress.repeatedTotal, "Repeated in total"),
+        Triple(Icons.Filled.Repeat, progress.repeatedTotalByPlan, "Repeated by plan"),
+    )
+    val tileColumns = when {
+        contentWidth >= 900.dp -> 5
+        wide -> 3
+        else -> 2
+    }
+    PlanGrid(
+        items = tiles,
+        columns = tileColumns,
+        gap = 12.dp,
+        stretchLast = tileColumns == 2
+    ) { (icon, value, label), m ->
+        PlanStatTile(icon = icon, value = value.toString(), label = label, modifier = m)
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.CalendarToday, null, tint = AppTheme.SecondaryText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "Created ${plan.createdAt.toPlanDate()} · Updated ${(plan.updatedAt ?: plan.createdAt).toPlanDate()}",
+            color = AppTheme.SecondaryText,
+            fontSize = textSize * 0.55f
+        )
     }
 }
 
+// ───────────────────── Создание и редактирование ─────────────────────
+
 @Composable
-private fun ModifyPlan(
-    viewModel: LearningPlanViewModel,
-    state: LearningPlanState
+private fun PlanForm(
+    form: LearningPlanState.DetailsState,
+    isEdit: Boolean,
+    isSaving: Boolean,
+    wide: Boolean,
+    onBack: () -> Unit,
+    onAction: (LearningPlanAction) -> Unit
 ) {
+    val textSize = rememberFontSize()
 
-    val plan = state.detailsState
-    val columns = if (isNotPhoneFormat()) 2 else 1
-    val btnTitle = remember(state.type) {
-        if (state.type == PlanStatus.EDIT) "Save Changes" else "Create Plan"
-    }
+    PlanHeader(if (isEdit) "Edit plan" else "Create plan", wide, onBack)
 
-
-    if (plan == null) {
-        return
-    }
-
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-
-            item(span = { GridItemSpan(columns) }) {
-                Column {
+    val wordsCard: @Composable (Modifier) -> Unit = { m ->
+        PlanSurface(m) {
+            PlanCardTitle(Icons.Filled.TrackChanges, "Words per day")
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlanRoundButton(
+                    icon = Icons.Filled.Remove,
+                    contentDescription = "Decrease",
+                    onClick = { onAction(LearningPlanAction.DecreaseWordsPerDay) },
+                    size = 52.dp,
+                    enabled = form.wordsPerDay > 1
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "Words per day",
-                        color = AppTheme.PrimaryColor,
-                        fontSize = rememberFontSize(),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                        text = form.wordsPerDay.toString(),
+                        color = AppTheme.PrimaryText,
+                        fontSize = textSize * 2.2f,
+                        fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CounterRow(
-                        count = plan.wordsPerDay,
-                        onMinusClick = {
-                            viewModel.sent(LearningPlanAction.DecreaseWordsPerDay)
-                        },
-                        onPlusClick = {
-                            viewModel.sent(LearningPlanAction.IncreaseWordsPerDay)
-                        },
-                        minValue = 1,
-                        maxValue = 100
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("words", color = AppTheme.SecondaryText, fontSize = textSize * 0.6f)
                 }
-            }
-
-            item {
-                SingleSelectInput(
-                    value = plan.nativeLang,
-                    items = Language.entries.filter { it != Language.UNDEFINED },
-                    label = "Native language",
-                    toLabel = { it.titleCase },
-                    showNone = false,
-                    noneLabel = "",
-                    onSelect = {
-                        viewModel.sent(LearningPlanAction.UpdateNativeLang(it ?: return@SingleSelectInput))
-                    }
+                PlanRoundButton(
+                    icon = Icons.Filled.Add,
+                    contentDescription = "Increase",
+                    onClick = { onAction(LearningPlanAction.IncreaseWordsPerDay) },
+                    size = 52.dp,
+                    enabled = form.wordsPerDay < 100
                 )
             }
-
-
-            item {
-                SingleSelectInput(
-                    value = plan.learningLang,
-                    items = Language.entries.filter { it != Language.UNDEFINED },
-                    label = "Learning language",
-                    toLabel = { it.titleCase },
-                    showNone = false,
-                    noneLabel = "",
-                    onSelect = {
-                        viewModel.sent(LearningPlanAction.UpdateLearningLang(it ?: return@SingleSelectInput))
-                    }
-                )
-            }
-
-            // 5. Multi select CEFR using generic MultiSelect component
-            item(span = { GridItemSpan(columns) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    MultiSelect(
-                        items = CEFR.entries,
-                        selected = plan.cefrs,
-                        label = "Language levels",
-                        toLabel = { it.name },
-                        modifier = Modifier.widthIn(max = 500.dp),
-                        onToggle = {
-                            viewModel.sent(LearningPlanAction.ToggleCefr(it))
-                        }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+            ) {
+                QuickWordCounts.forEach { count ->
+                    PlanPill(
+                        text = count.toString(),
+                        style = if (form.wordsPerDay == count) PillStyle.FILLED else PillStyle.OUTLINED,
+                        onClick = { onAction(LearningPlanAction.SetWordsPerDay(count)) }
                     )
                 }
             }
         }
+    }
 
+    val languagesCard: @Composable (Modifier) -> Unit = { m ->
+        PlanSurface(m) {
+            PlanCardTitle(Icons.Filled.Public, "Languages")
+            Spacer(Modifier.height(12.dp))
+            val native: @Composable (Modifier) -> Unit = { dm ->
+                PlanDropdown(
+                    label = "I speak",
+                    value = form.nativeLang,
+                    items = SelectableLanguages,
+                    toLabel = { it.titleCase },
+                    onSelect = { onAction(LearningPlanAction.UpdateNativeLang(it)) },
+                    modifier = dm
+                )
+            }
+            val learning: @Composable (Modifier) -> Unit = { dm ->
+                PlanDropdown(
+                    label = "I want to learn",
+                    value = form.learningLang,
+                    items = SelectableLanguages,
+                    toLabel = { it.titleCase },
+                    onSelect = { onAction(LearningPlanAction.UpdateLearningLang(it)) },
+                    modifier = dm
+                )
+            }
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    native(Modifier.weight(1f))
+                    learning(Modifier.weight(1f))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    native(Modifier.fillMaxWidth())
+                    learning(Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+
+    if (wide) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(GapBetweenCards)
+        ) {
+            wordsCard(Modifier.weight(1f).fillMaxHeight())
+            languagesCard(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        wordsCard(Modifier.fillMaxWidth())
+        languagesCard(Modifier.fillMaxWidth())
+    }
+
+    PlanSurface(Modifier.fillMaxWidth()) {
+        PlanCardTitle(Icons.Filled.Layers, "Word levels")
+        Spacer(Modifier.height(12.dp))
+        PlanGrid(items = CEFR.entries.toList(), columns = if (wide) 3 else 2, gap = 12.dp) { cefr, m ->
+            PlanLevelTile(
+                cefr = cefr,
+                selected = cefr in form.cefrs,
+                onClick = { onAction(LearningPlanAction.ToggleCefr(cefr)) },
+                modifier = m
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (wide) Arrangement.End else Arrangement.Center
+    ) {
         Button(
-            onClick = {
-                viewModel.sent(LearningPlanAction.SubmitPlan)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            onClick = { onAction(LearningPlanAction.SubmitPlan) },
+            enabled = !isSaving,
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AppTheme.PrimaryColor,
-                contentColor = AppTheme.PrimaryBack
-            )
+                contentColor = AppTheme.PrimaryBack,
+                disabledContainerColor = AppTheme.PrimaryColor.copy(alpha = 0.5f),
+                disabledContentColor = AppTheme.PrimaryBack
+            ),
+            modifier = (if (wide) Modifier.widthIn(min = 280.dp) else Modifier.fillMaxWidth()).height(56.dp)
         ) {
-            Text(btnTitle, fontSize = rememberFontSize())
+            if (isSaving) {
+                CircularProgressIndicator(
+                    color = AppTheme.PrimaryBack,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(22.dp)
+                )
+            } else {
+                Icon(if (isEdit) Icons.Filled.Check else Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (isEdit) "Save changes" else "Create plan",
+                    fontSize = textSize * 0.8f,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
-
-@Composable
-private fun PlanViewer(state: LearningPlanState) {
-    val columns = if (isNotPhoneFormat()) 2 else 1
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    )
-    {
-        item {
-            TodayBox(state)
-        }
-        item {
-            AllTimeBox(state)
-        }
-    }
-}
-
-@Composable
-private fun AllTimeBox(state: LearningPlanState) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Words count labels
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Added words",
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberLabelFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "Learned words",
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberLabelFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        // Words count values
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = state.addedWords.toString(),
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = state.learnedWords.toString(),
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // CEFR level
-        Text(
-            text = "CEFR level",
-            color = AppTheme.PrimaryColor,
-            fontSize = rememberLabelFontSize()
-        )
-
-
-        Text(
-            text = state.learningPlan?.cefrs.orEmpty().sorted().joinToString(", ") { it.name },
-            color = AppTheme.PrimaryColor,
-            fontSize = rememberFontSize()
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Language labels
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Native language",
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberLabelFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "Learning language",
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberLabelFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-
-        // Language values
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = state.learningPlan?.nativeLang?.titleCase.orEmpty(),
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-
-            Text(
-                text = state.learningPlan?.learningLang?.titleCase.orEmpty(),
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun TodayBox(state: LearningPlanState) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Words learned today",
-            color = AppTheme.PrimaryColor,
-            fontSize = rememberFontSize(),
-            textAlign = TextAlign.Center,
-            lineHeight = rememberFontSize() * 1.1f
-        )
-
-        Text(
-            text = state.let {
-                "${it.learnedWordsToDay} / ${it.learningPlan?.wordsPerDay ?: 0}"
-            },
-            color = AppTheme.PrimaryColor,
-            fontSize = rememberFontSize() * 1.3f
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        ProgressPieChart(
-            learned = state.learnedWordsToDay,
-            need = state.learningPlan?.wordsPerDay ?: 0
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-    }
-}
-

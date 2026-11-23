@@ -13,6 +13,8 @@ interface LearningPlanAction {
     data object DecreaseWordsPerDay : LearningPlanAction
     data object ClearDetailsState : LearningPlanAction
 
+    data class SetWordsPerDay(val count: Int) : LearningPlanAction
+
     data class ToggleCefr(val cefr: CEFR) : LearningPlanAction
     data class UpdateLearningLang(val learningLang: Language) : LearningPlanAction
     data class UpdateNativeLang(val nativeLang: Language) : LearningPlanAction

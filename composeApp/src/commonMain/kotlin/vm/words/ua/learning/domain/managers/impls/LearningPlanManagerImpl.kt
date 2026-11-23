@@ -57,12 +57,15 @@ class LearningPlanManagerImpl(
                 nativeLang = nativeLang,
                 learningLang = learningLang,
                 cefrs = cefrs,
-                createdAt = createdAt
+                createdAt = createdAt,
+                updatedAt = updatedAt
             ),
             progress = LearningProgress(
                 createdTodayByPlan = progress.createdTodayByPlan.toInt(),
+                createdTotal = progress.createdTotal.toInt(),
                 createdTotalByPlan = progress.createdTotalByPlan.toInt(),
                 repeatedNewTodayByPlan = progress.repeatedNewTodayByPlan.toInt(),
+                repeatedTotal = progress.repeatedTotal.toInt(),
                 repeatedTotalByPlan = progress.repeatedTotalByPlan.toInt()
             ),
             dayStreak = dayStreak,

@@ -9,13 +9,16 @@ data class LearningPlan(
     val nativeLang: Language,
     val learningLang: Language,
     val cefrs: Set<CEFR>,
-    val createdAt: Instant
+    val createdAt: Instant,
+    val updatedAt: Instant? = null
 )
 
 data class LearningProgress(
     val createdTodayByPlan: Int = 0,
+    val createdTotal: Int = 0,
     val createdTotalByPlan: Int = 0,
     val repeatedNewTodayByPlan: Int = 0,
+    val repeatedTotal: Int = 0,
     val repeatedTotalByPlan: Int = 0
 ) {
     /** Слов, которые сегодня и добавлены, и повторены */

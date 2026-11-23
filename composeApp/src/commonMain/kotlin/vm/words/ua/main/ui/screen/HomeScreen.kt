@@ -3,10 +3,7 @@ package vm.words.ua.main.ui.screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.datetime.Clock
@@ -18,6 +15,7 @@ import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.di.DiContainer
 import vm.words.ua.di.rememberInstance
+import vm.words.ua.main.ui.actions.HomeAction
 import vm.words.ua.main.ui.components.*
 import vm.words.ua.main.ui.hints.HomeScreenHintStep
 import vm.words.ua.main.ui.hints.createHomeScreenHintController
@@ -35,6 +33,8 @@ fun HomeScreen(
     val viewModel = rememberInstance<HomeViewModel>()
     val userCacheManager: UserCacheManager by DiContainer.di.instance()
     val state by viewModel.state.collectAsState()
+    // вернулись с экрана плана: подтягиваем созданный/изменённый план
+    LaunchedEffect(viewModel) { viewModel.sent(HomeAction.Resume) }
     val hintController = createHomeScreenHintController()
     val isOnline = hasInternet()
 
@@ -98,7 +98,7 @@ fun HomeScreen(
                             onFindPlaylists = { filter ->
                                 navController.navigate(Screen.ExplorePlayLists, filter)
                             },
-                            onRetry = { viewModel.refresh() }
+                            onRetry = { viewModel.sent(HomeAction.Refresh) }
                         )
 
                         HomeQuickActions(
