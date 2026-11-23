@@ -48,15 +48,16 @@ fun rememberHomeLayoutSpec(areaWidth: Dp): HomeLayoutSpec {
         }
         // Минимальная высота карточки по соотношению сторон; при длинном названии карточка растёт
         val contentWidth = areaWidth.coerceAtMost(HomeMaxContentWidth) - sidePadding * 2
+        val compactStats = isWide && areaWidth < 800.dp
         HomeLayoutSpec(
             isDesktop = isDesktop,
             isWide = isWide,
-            compactStats = isWide && areaWidth < 800.dp,
+            compactStats = compactStats,
             columns = columns,
             gap = gap,
             sidePadding = sidePadding,
-            verticalPadding = if (isWide) 24.dp else 16.dp,
-            sectionSpacing = if (isWide) 24.dp else 16.dp,
+            verticalPadding = if (compactStats) 12.dp else if (isWide) 24.dp else 16.dp,
+            sectionSpacing = if (compactStats) 12.dp else if (isWide) 24.dp else 16.dp,
             cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / cardRatio * 0.8f,
         )
     }

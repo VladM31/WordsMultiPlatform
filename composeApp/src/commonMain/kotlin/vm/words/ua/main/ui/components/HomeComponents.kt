@@ -160,15 +160,20 @@ fun PlanCard(
         return
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val gap = if (compactStats) 8.dp else 16.dp
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
         PlanSummary(details, onOpenPlan)
         // высота по содержимому: weight(1f) внутри прокручиваемой колонки дал бы нулевую высоту
         Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(gap)
         ) {
             PlanStats(details, Modifier.weight(1f).fillMaxHeight(), compact = compactStats)
-            TodayCard(details, onFindPlaylists, isWide, Modifier.weight(1f).fillMaxHeight())
+            TodayCard(
+                details, onFindPlaylists, isWide,
+                Modifier.weight(1f).fillMaxHeight(),
+                compact = compactStats
+            )
         }
     }
 }
@@ -265,7 +270,8 @@ private fun TodayCard(
     details: LearningPlanDetails,
     onFindPlaylists: () -> Unit,
     isWide: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val perDay = details.plan.wordsPerDay
     val learned = details.progress.learnedToday
@@ -279,7 +285,7 @@ private fun TodayCard(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(if (isWide) 16.dp else 12.dp),
+            modifier = Modifier.fillMaxHeight().padding(if (compact) 10.dp else if (isWide) 16.dp else 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,20 +296,20 @@ private fun TodayCard(
                         fontSize = rememberLabelFontSize(),
                         letterSpacing = 2.sp
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
                     Text(
                         text = if (isDone) "Plan done\nfor today" else "${(perDay - learned).coerceAtLeast(0)} words\nto learn today",
                         color = AppTheme.PrimaryText,
-                        fontSize = rememberFontSize() * (if (isWide) 1.3f else 0.9f),
+                        fontSize = rememberFontSize() * (if (compact) 0.8f else if (isWide) 1.3f else 0.9f),
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
                 // Круглая кнопка Run (как в дизайне); при выполненном плане показываем отметку
                 Box(
                     modifier = Modifier
-                        .size(rememberIconSize() * (if (isWide) 1.6f else 1.0f))
+                        .size(rememberIconSize() * (if (compact) 1.1f else if (isWide) 1.6f else 1.0f))
                         .clip(CircleShape)
                         .background(accent)
                         .then(if (isDone) Modifier else Modifier.clickable(onClick = onFindPlaylists)),
@@ -317,9 +323,9 @@ private fun TodayCard(
                     )
                 }
             }
-            Spacer(Modifier.height(if (isWide) 14.dp else 8.dp))
+            Spacer(Modifier.height(if (compact) 6.dp else if (isWide) 14.dp else 8.dp))
             SegmentedProgress(done = learned, total = perDay)
-            Spacer(Modifier.height(if (isWide) 8.dp else 4.dp))
+            Spacer(Modifier.height(if (compact) 4.dp else if (isWide) 8.dp else 4.dp))
             Text(
                 text = "$learned / $perDay DONE",
                 color = AppTheme.SecondaryText,
