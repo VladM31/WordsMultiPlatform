@@ -148,7 +148,9 @@ class ExerciseStatisticalManagerImpl(
         val grade = gradeMapper.getOrElse(exerciseId) { 0 }
 
         return PlayListGrade(
-            wordId = this.wordId,
+            // Сервер ищет запись в user_words по её id (PUT /play-list/grades), поэтому нужен userWordId,
+            // а не id слова: с wordId обновление находит 0 строк и повтор (UPDATE) не пишется в историю.
+            wordId = this.userWordId,
             wordGrade = if (isCorrect) {
                 (grade - attempts).coerceAtLeast(0)
             } else {
