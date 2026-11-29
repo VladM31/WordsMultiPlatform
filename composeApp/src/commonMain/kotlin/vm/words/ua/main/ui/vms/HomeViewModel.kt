@@ -12,6 +12,7 @@ import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.learning.domain.managers.LearningPlanManager
 import vm.words.ua.main.ui.actions.HomeAction
 import vm.words.ua.main.ui.states.HomeState
+import kotlin.time.Duration.Companion.milliseconds
 
 class HomeViewModel(
     private val learningPlanManager: LearningPlanManager,
@@ -45,7 +46,7 @@ class HomeViewModel(
 
     private fun fetch(startDelayMs: Long = 0) {
         viewModelScope.launch(Dispatchers.Default) {
-            if (startDelayMs > 0) delay(startDelayMs)
+            if (startDelayMs > 0) delay(startDelayMs.milliseconds)
             mutableState.value = mutableState.value.copy(isLoading = true, errorMessage = null)
             try {
                 val details = learningPlanManager.fetchLearningPlanDetails()
