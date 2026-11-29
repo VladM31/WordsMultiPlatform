@@ -158,12 +158,25 @@ private fun BackButton(
         return
     }
 
+    // своя иконка (например, «+» создания) — просто значок без круга, как раньше
+    if (backButtonVector != null) {
+        IconButton(onClick = onBackClick ?: {}, modifier = Modifier.size(buttonSize)) {
+            Icon(
+                imageVector = backButtonVector,
+                contentDescription = "Action",
+                tint = AppTheme.PrimaryColor,
+                modifier = Modifier.size(iconSize)
+            )
+        }
+        return
+    }
+
     // область кнопки прежняя, чтобы заголовок не сдвигался; сама кнопка единая для всех экранов
     Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
         AppBackButton(
             onClick = onBackClick ?: {},
             size = buttonSize * 0.85f,
-            icon = backButtonVector ?: Icons.AutoMirrored.Filled.ArrowBack
+            icon = Icons.AutoMirrored.Filled.ArrowBack
         )
     }
 }
