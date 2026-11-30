@@ -1,35 +1,22 @@
 package vm.words.ua.words.ui.screen
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.platform.AppPlatform
@@ -38,7 +25,6 @@ import vm.words.ua.core.platform.currentPlatform
 import vm.words.ua.core.platform.isLandscape
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.*
-import vm.words.ua.core.ui.theme.toColor
 import vm.words.ua.core.utils.*
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
@@ -51,10 +37,21 @@ import vm.words.ua.words.ui.actions.WordDetailsAction
 import vm.words.ua.words.ui.bundles.ReloadWordDetailsBundle
 import vm.words.ua.words.ui.bundles.WordDetailsBundle
 import vm.words.ua.words.ui.bundles.WordEditBundle
+import vm.words.ua.words.ui.components.*
 import vm.words.ua.words.ui.states.WordDetailsState
 import vm.words.ua.words.ui.vms.WordDetailsViewModel
 import wordsmultiplatform.composeapp.generated.resources.Res
 import wordsmultiplatform.composeapp.generated.resources.image_icon
+
+private const val TOOLBAR_HEIGHT = 40
+private val ScreenPadding = 16.dp
+private val CardSpacing = 12.dp
+private val ImageShape = RoundedCornerShape(24.dp)
+private const val IMAGE_PLACEHOLDER_ALPHA = 0.08f
+private const val WIDE_CONTENT_WIDTH_FACTOR = 2 // image + details side by side get twice the single-column width
+private const val PHONE_IMAGE_HEIGHT = 220
+private const val WIDE_IMAGE_WEIGHT = 1f
+private const val WIDE_DETAILS_WEIGHT = 1f
 
 @Composable
 fun WordDetailsScreen(
@@ -62,7 +59,6 @@ fun WordDetailsScreen(
     modifier: Modifier = Modifier
 ) {
     val bundle = navController.rememberParamOrThrow<WordDetailsBundle>()
-
 
     val viewModel = rememberInstance<WordDetailsViewModel>()
     val state by viewModel.state.collectAsState()
@@ -85,7 +81,6 @@ fun WordDetailsScreen(
             viewModel.sent(WordDetailsAction.Reload)
         }
     }
-    println(state.userWord)
 
     Box(
         modifier = modifier
@@ -93,47 +88,53 @@ fun WordDetailsScreen(
             .background(AppTheme.PrimaryBack)
     ) {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-
             TopBar(state, navController, viewModel)
 
             if (state.isLoading) {
                 LoadingContent()
                 return@Column
             }
-            // Content
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val maxWidth = maxWidth
-                val isPhone = getWidthDeviceFormat(maxWidth).isPhone
-                val isNotMobile = remember {
-                    setOf(AppPlatform.IOS, AppPlatform.ANDROID).contains(currentPlatform()).not()
-                }
-                val isNotLandscape = remember { currentOrientation().isLandscape.not() }
 
-                if (isPhone && (isNotLandscape || isNotMobile)) {
-                    MobileLayout(
-                        wordState = state,
-                        image = state.image,
-                        maxWidth = maxWidth,
-                        state = state,
-                        viewModel = viewModel
-                    )
-                    return@BoxWithConstraints
-                }
-
-                DesktopLayout(
-                    wordState = state,
-                    image = state.image,
-                    maxWidth = maxWidth,
-                    state = state,
-                    viewModel = viewModel
-                )
-            }
+            Content(state = state, viewModel = viewModel)
         }
 
-        // Error Snackbar
         state.errorMessage?.let { error ->
             ErrorMessageBox(error)
         }
+    }
+}
+
+@Composable
+private fun Content(
+    state: WordDetailsState,
+    viewModel: WordDetailsViewModel,
+    modifier: Modifier = Modifier
+) {
+    val word = state.word ?: return
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isPhone = getWidthDeviceFormat(maxWidth).isPhone
+        val isNotMobile = remember {
+            setOf(AppPlatform.IOS, AppPlatform.ANDROID).contains(currentPlatform()).not()
+        }
+        val isNotLandscape = remember { currentOrientation().isLandscape.not() }
+        val isCompact = isPhone && (isNotLandscape || isNotMobile)
+
+        val details: @Composable (Modifier) -> Unit = { detailsModifier ->
+            WordDetails(
+                word = word,
+                state = state,
+                onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) },
+                modifier = detailsModifier
+            )
+        }
+
+        if (isCompact) {
+            CompactLayout(image = state.image, details = details)
+            return@BoxWithConstraints
+        }
+
+        WideLayout(image = state.image, maxWidth = maxWidth, details = details)
     }
 }
 
@@ -147,10 +148,10 @@ private fun TopBar(
         modifier = Modifier
             .widthIn(max = rememberInterfaceMaxWidth())
             .fillMaxWidth()
-            .height(40.dp * rememberScaleFactor())
+            .height(TOOLBAR_HEIGHT.dp * rememberScaleFactor())
     ) {
         AppToolBar(
-            title = state.word?.original ?: "Word Details",
+            title = "Word",
             showBackButton = true,
             showAdditionalButton = false,
             onBackClick = {
@@ -162,10 +163,8 @@ private fun TopBar(
             }
         )
 
-
         val userWord = state.userWord ?: return@Box
 
-        // Popup menu positioned at top right
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,7 +172,6 @@ private fun TopBar(
                 .padding(end = 10.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
-
             PopupMenuButton(
                 buttonVector = Icons.Filled.Settings,
                 items = listOf(
@@ -196,11 +194,10 @@ private fun TopBar(
     }
 }
 
-
 @Composable
-private fun LoadingContent() {
+private fun LoadingContent(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -221,433 +218,193 @@ private fun LoadingContent() {
     }
 }
 
-
+/** Phone layout: the image (if any) on top, then the cards, all in one scrollable column. */
 @Composable
-private fun MobileLayout(
-    wordState: WordDetailsState?,
+private fun CompactLayout(
     image: ByteContent?,
-    maxWidth: Dp,
-    state: WordDetailsState,
-    viewModel: WordDetailsViewModel
+    details: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
-        val scale = getScaleFactor(maxWidth)
-        val cardWidth = (320 * scale).dp
-
-        WordCard(
-            word = state.word ?: return@Column,
-            modifier = Modifier.widthIn(max = cardWidth)
-        )
-
-        if (image != null) {
-            ImageCard(
-                image = image,
-                modifier = Modifier.widthIn(max = cardWidth)
+        image?.let {
+            WordImage(
+                image = it,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PHONE_IMAGE_HEIGHT.dp)
             )
         }
-
-        if (wordState?.sound != null) {
-            SoundButton(
-                isPlaying = state.isPlayingSound,
-                hasSound = true,
-                onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) }
-            )
-        }
-
-        state.userWord?.let {
-            StatsCard(
-                userWord = it,
-                modifier = Modifier.widthIn(max = cardWidth)
-            )
-        }
+        details(Modifier.fillMaxWidth())
     }
 }
 
+/** Tablet / desktop layout: the image on the left, the cards on the right; a single column without an image. */
 @Composable
-private fun DesktopLayout(
-    wordState: WordDetailsState,
+private fun WideLayout(
     image: ByteContent?,
     maxWidth: Dp,
-    state: WordDetailsState,
-    viewModel: WordDetailsViewModel
+    details: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.Top
-    ) {
-        val scale = getScaleFactor(maxWidth)
-        val contentWidth = (400 * scale).dp
-
-        Column(
-            modifier = Modifier
-                .widthIn(min = 300.dp, max = contentWidth)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            WordCard(
-                word = state.word ?: return@Column,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            state.userWord?.let {
-                StatsCard(
-                    userWord = it,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                SoundButton(
-                    isPlaying = state.isPlayingSound,
-                    hasSound = wordState.sound != null,
-                    onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) }
-                )
-            }
-
-
-        }
-
-        if (image == null) {
-            return@Row
-        }
-
-        Spacer(modifier = Modifier.width(32.dp))
-
-        // Right column - Image and Sound (centered when no image)
+    if (image == null) {
         Box(
-            modifier = Modifier
-                .fillMaxHeight(),
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(ScreenPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ImageCard(
-                    image = image
-                )
-            }
+            details(Modifier.widthIn(max = rememberInterfaceMaxWidth()))
+        }
+        return
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(ScreenPadding),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = rememberInterfaceMaxWidth() * WIDE_CONTENT_WIDTH_FACTOR)
+                .fillMaxHeight(),
+            horizontalArrangement = Arrangement.spacedBy(ScreenPadding)
+        ) {
+            WordImage(
+                image = image,
+                modifier = Modifier
+                    .weight(WIDE_IMAGE_WEIGHT)
+                    .fillMaxHeight()
+            )
+            details(
+                Modifier
+                    .weight(WIDE_DETAILS_WEIGHT)
+                    .verticalScroll(rememberScrollState())
+            )
         }
     }
 }
 
+@Composable
+private fun WordDetails(
+    word: Word,
+    state: WordDetailsState,
+    onPlaySound: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(CardSpacing)
+    ) {
+        OriginalWordCard(
+            word = word.original,
+            language = word.lang,
+            hasSound = state.sound != null,
+            isPlayingSound = state.isPlayingSound,
+            onPlaySound = onPlaySound,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        TranslationCard(
+            translation = word.translate,
+            language = word.translateLang,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        word.description
+            ?.takeIf { it.isNotBlank() }
+            ?.let { DescriptionCard(description = it, modifier = Modifier.fillMaxWidth()) }
+
+        LevelAndCategory(word = word)
+
+        state.userWord?.let { UserWordDates(userWord = it) }
+    }
+}
 
 @Composable
-private fun WordCard(
+private fun LevelAndCategory(
     word: Word,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = AppTheme.SecondaryBack,
-        shadowElevation = 8.dp
+    val category = word.category?.takeIf { it.isNotBlank() }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Original Word
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LanguageBadge(langCode = word.lang.upperShortName)
-                Text(
-                    text = word.original,
-                    color = AppTheme.PrimaryColor,
-                    fontSize = rememberFontSize() * 1.1,
-                    lineHeight = rememberFontSize() * 1.2,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+        LevelCard(
+            cefr = word.cefr,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
 
-            HorizontalDivider(
-                color = AppTheme.PrimaryColor.copy(alpha = 0.3f),
-                thickness = 1.dp
+        category?.let {
+            CategoryCard(
+                category = it,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
-
-            // Translation
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LanguageBadge(
-                    langCode = word.translateLang.upperShortName,
-                    backgroundColor = AppTheme.SecondaryColor
-                )
-                Text(
-                    text = word.translate,
-                    color = AppTheme.PrimaryText,
-                    fontSize = rememberFontSize() * 0.8,
-                    lineHeight = rememberFontSize() * 0.9,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Info Chips Row
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                InfoChip(
-                    label = "CEFR",
-                    value = word.cefr.name,
-                    color = word.cefr.toColor()
-                )
-
-                word.category?.let { category ->
-                    InfoChip(
-                        label = "Category",
-                        value = category,
-                        color = AppTheme.PrimaryColor
-                    )
-                }
-            }
-
-            // Description
-            word.description?.let { description ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = AppTheme.PrimaryBack
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp)
-                    ) {
-                        Text(
-                            text = "Definition",
-                            color = AppTheme.SecondaryText,
-                            fontSize = rememberLabelFontSize() * 0.9,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = description,
-                            color = AppTheme.PrimaryText,
-                            fontSize = rememberLabelFontSize(),
-                            lineHeight = rememberLabelFontSize() * 1.1
-                        )
-                    }
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun LanguageBadge(
-    langCode: String,
-    backgroundColor: Color = AppTheme.PrimaryColor
+private fun UserWordDates(
+    userWord: UserWord,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = backgroundColor.copy(alpha = 0.2f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
-        Text(
-            text = langCode,
-            color = backgroundColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        CreatedDateCard(
+            date = userWord.createdAt.toFormatDate(),
+            time = userWord.createdAt.toFormatTime(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+        LastReadDateCard(
+            date = userWord.lastReadDate.toFormatDate(),
+            time = userWord.lastReadDate.toFormatTime(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
         )
     }
 }
 
 @Composable
-private fun InfoChip(
-    label: String,
-    value: String,
-    color: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = color.copy(alpha = 0.15f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.3f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = label,
-                color = AppTheme.SecondaryText,
-                fontSize = 11.sp
-            )
-            Text(
-                text = value,
-                color = color,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-
-@Composable
-private fun ImageCard(
+private fun WordImage(
     image: ByteContent,
     modifier: Modifier = Modifier
 ) {
-
-
-    val scale = rememberScaleFactor()
-    val imageSize = (300 * scale).dp
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
+        modifier = modifier
+            .clip(ImageShape)
+            .background(AppTheme.PrimaryColor.copy(alpha = IMAGE_PLACEHOLDER_ALPHA)),
+        contentAlignment = Alignment.Center
     ) {
         ImageFromBytes(
             imageBytes = image.bytes,
             defaultPaint = painterResource(Res.drawable.image_icon),
-            width = imageSize,
-            height = imageSize,
-            contentDescription = "Word Image"
-        )
-    }
-
-
-}
-
-@Composable
-private fun SoundButton(
-    isPlaying: Boolean,
-    hasSound: Boolean,
-    onPlaySound: () -> Unit
-) {
-    val scale by animateFloatAsState(
-        targetValue = if (isPlaying) 0.95f else 1f,
-        animationSpec = tween(100)
-    )
-
-    val buttonColor by animateColorAsState(
-        targetValue = if (isPlaying) AppTheme.PrimaryColorDark else AppTheme.PrimaryColor,
-        animationSpec = tween(200)
-    )
-
-    Surface(
-        onClick = { if (!isPlaying && hasSound) onPlaySound() },
-        modifier = Modifier
-            .size(80.dp)
-            .scale(scale),
-        shape = CircleShape,
-        color = if (hasSound) buttonColor else AppTheme.PrimaryGray,
-        shadowElevation = if (hasSound) 8.dp else 2.dp,
-        enabled = hasSound && !isPlaying
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = if (isPlaying) Icons.AutoMirrored.Filled.VolumeUp else Icons.Filled.PlayArrow,
-                contentDescription = if (isPlaying) "Playing sound" else "Play sound",
-                tint = AppTheme.PrimaryBack,
-                modifier = Modifier.size(36.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatsCard(
-    userWord: UserWord,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = AppTheme.SecondaryBack,
-        shadowElevation = 4.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Learning Progress",
-                color = AppTheme.PrimaryText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            HorizontalDivider(
-                color = AppTheme.PrimaryGray.copy(alpha = 0.3f),
-                thickness = 1.dp
-            )
-
-
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                StatItem(
-                    label = "Created",
-                    value = formatInstant(userWord.createdAt),
-                    icon = Icons.Outlined.DateRange
-                )
-                StatItem(
-                    label = "Last Read",
-                    value = formatInstant(userWord.lastReadDate),
-                    icon = Icons.AutoMirrored.Filled.MenuBook
-                )
-            }
-        }
-    }
-}
-
-private fun formatInstant(instant: Instant): String {
-    val localDateTime = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${localDateTime.dayOfMonth.toString().padStart(2, '0')}." +
-            "${localDateTime.monthNumber.toString().padStart(2, '0')}." +
-            "${localDateTime.year}"
-}
-
-@Composable
-private fun StatItem(
-    label: String,
-    value: String,
-    icon: ImageVector
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.size(24.dp),
-            tint = AppTheme.PrimaryText
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            color = AppTheme.SecondaryText,
-            fontSize = 12.sp
-        )
-        Text(
-            text = value,
-            color = AppTheme.PrimaryText,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            contentDescription = "Word image"
         )
     }
 }
