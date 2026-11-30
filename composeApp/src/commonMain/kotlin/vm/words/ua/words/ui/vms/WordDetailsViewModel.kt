@@ -19,6 +19,7 @@ import vm.words.ua.words.domain.models.DeleteUserWord
 import vm.words.ua.words.domain.models.filters.UserWordFilter
 import vm.words.ua.words.ui.actions.WordDetailsAction
 import vm.words.ua.words.ui.states.WordDetailsState
+import kotlin.time.Duration.Companion.milliseconds
 
 class WordDetailsViewModel(
     private val byteContentManager: ByteContentManager,
@@ -170,7 +171,7 @@ class WordDetailsViewModel(
             try {
                 mutableState.value.sound?.let {
                     soundManager.playSound(it)
-                    delay(1500)
+                    delay(1500.milliseconds)
                 }
 
             } catch (e: Exception) {
