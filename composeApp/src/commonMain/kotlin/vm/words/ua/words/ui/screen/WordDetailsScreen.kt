@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -177,6 +179,7 @@ private fun TopBar(
                 items = listOf(
                     PopupMenuItem(
                         text = "Edit",
+                        icon = Icons.Filled.Edit,
                         onClick = {
                             navController.navigate(
                                 Screen.WordEdit,
@@ -186,6 +189,7 @@ private fun TopBar(
                     ),
                     PopupMenuItem(
                         text = "Delete",
+                        icon = Icons.Filled.Delete,
                         onClick = { viewModel.sent(WordDetailsAction.Delete) }
                     )
                 )

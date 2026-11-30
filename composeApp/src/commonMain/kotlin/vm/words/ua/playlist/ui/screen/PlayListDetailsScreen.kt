@@ -6,10 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -99,10 +96,12 @@ fun PlayListDetailsScreen(
                     items = listOf(
                         PopupMenuItem(
                             text = "Edit",
+                            icon = Icons.Filled.Edit,
                             onClick = { showEditDialog = true }
                         ),
                         PopupMenuItem(
                             text = "Delete",
+                            icon = Icons.Filled.Delete,
                             onClick = { viewModel.sent(PlayListDetailsAction.Delete) }
                         )
                     )

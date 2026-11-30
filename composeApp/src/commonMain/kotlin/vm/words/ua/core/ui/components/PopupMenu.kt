@@ -1,48 +1,39 @@
 package vm.words.ua.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import vm.words.ua.core.ui.AppTheme
+import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberScaleFactor
 
+private const val MENU_TEXT_SCALE = 0.7f
+private const val BUTTON_SIZE = 40
+private const val BUTTON_SIZE_SCALE = 1.2f
 
 data class PopupMenuItem(
     val text: String,
-    val icon: Painter? = null,
+    val icon: ImageVector? = null,
     val onClick: () -> Unit
 )
 
+/** Icon button that opens a dropdown list styled like the profile menu on the home screen. */
 @Composable
 fun PopupMenuButton(
     items: List<PopupMenuItem>,
-    modifier: Modifier = Modifier,//settings
+    modifier: Modifier = Modifier,
     buttonVector: ImageVector = Icons.Filled.Settings
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    val scaleFactor = rememberScaleFactor()
-
-    val iconSize = (40 * scaleFactor).dp
-    val buttonSize = iconSize * 1.2f
-    val scaledTextSize = (16 * scaleFactor).sp
-    val scaledMenuIconSize = (24 * scaleFactor).dp
+    val iconSize = (BUTTON_SIZE * rememberScaleFactor()).dp
+    val buttonSize = iconSize * BUTTON_SIZE_SCALE
 
     Box(modifier) {
         IconButton(
@@ -60,69 +51,45 @@ fun PopupMenuButton(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            offset = DpOffset(0.dp, (8 * scaleFactor).dp),
-            modifier = Modifier
-                .background(AppTheme.SecondaryBack)
-                .border(BorderStroke(2.dp, AppTheme.PrimaryColor))
+            containerColor = AppTheme.SecondaryBack
         ) {
-            items.forEachIndexed { index, item ->
-                ShowDropdownMenuItem(
+            items.forEach { item ->
+                PopupMenuRow(
                     item = item,
-                    scaledMenuIconSize = scaledMenuIconSize,
-                    scaledTextSize = scaledTextSize,
-                    scaleFactor = scaleFactor,
                     onDismiss = { expanded = false }
                 )
-
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        color = AppTheme.PrimaryGray.copy(alpha = 0.3f),
-                        thickness = 1.dp
-                    )
-                }
             }
         }
     }
 }
 
-
-
 @Composable
-fun ShowDropdownMenuItem(
+private fun PopupMenuRow(
     item: PopupMenuItem,
-    scaledMenuIconSize: Dp,
-    scaledTextSize: androidx.compose.ui.unit.TextUnit,
-    scaleFactor: Float,
-    onDismiss: () -> Unit
-){
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     DropdownMenuItem(
+        modifier = modifier,
         text = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((12 * scaleFactor).dp)
-            ) {
-                item.icon?.let { icon ->
-                    Icon(
-                        painter = icon,
-                        contentDescription = item.text,
-                        tint = AppTheme.PrimaryColor,
-                        modifier = Modifier.size(scaledMenuIconSize)
-                    )
-                }
-                Text(
-                    text = item.text,
-                    color = AppTheme.PrimaryColor,
-                    fontSize = scaledTextSize
+            Text(
+                text = item.text,
+                color = AppTheme.PrimaryText,
+                fontSize = rememberFontSize() * MENU_TEXT_SCALE
+            )
+        },
+        leadingIcon = item.icon?.let { icon ->
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = AppTheme.PrimaryColor
                 )
             }
         },
         onClick = {
             onDismiss()
             item.onClick()
-        },
-        colors = MenuDefaults.itemColors(
-            textColor = AppTheme.PrimaryColor
-        ),
-        modifier = Modifier.background(AppTheme.SecondaryBack)
+        }
     )
 }
