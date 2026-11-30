@@ -126,6 +126,7 @@ private fun Content(
             WordDetails(
                 word = word,
                 state = state,
+                isCompact = isCompact,
                 onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) },
                 modifier = detailsModifier
             )
@@ -301,6 +302,7 @@ private fun WideLayout(
 private fun WordDetails(
     word: Word,
     state: WordDetailsState,
+    isCompact: Boolean,
     onPlaySound: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -329,7 +331,7 @@ private fun WordDetails(
 
         LevelAndCategory(word = word)
 
-        state.userWord?.let { UserWordDates(userWord = it) }
+        state.userWord?.let { UserWordDates(userWord = it, isCompact = isCompact) }
     }
 }
 
@@ -367,6 +369,7 @@ private fun LevelAndCategory(
 @Composable
 private fun UserWordDates(
     userWord: UserWord,
+    isCompact: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -378,6 +381,7 @@ private fun UserWordDates(
         CreatedDateCard(
             date = userWord.createdAt.toFormatDate(),
             time = userWord.createdAt.toFormatTime(),
+            isCompact = isCompact,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
@@ -385,6 +389,7 @@ private fun UserWordDates(
         LastReadDateCard(
             date = userWord.lastReadDate.toFormatDate(),
             time = userWord.lastReadDate.toFormatTime(),
+            isCompact = isCompact,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()

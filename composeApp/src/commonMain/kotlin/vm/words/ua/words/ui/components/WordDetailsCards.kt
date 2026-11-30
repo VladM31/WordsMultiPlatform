@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -166,12 +165,14 @@ fun CategoryCard(
 fun CreatedDateCard(
     date: String,
     time: String,
+    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     DateTimeCard(
         label = "Created at",
         date = date,
         time = time,
+        isCompact = isCompact,
         modifier = modifier
     )
 }
@@ -181,12 +182,14 @@ fun CreatedDateCard(
 fun LastReadDateCard(
     date: String,
     time: String,
+    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     DateTimeCard(
         label = "Last read at",
         date = date,
         time = time,
+        isCompact = isCompact,
         modifier = modifier
     )
 }
@@ -247,8 +250,12 @@ private fun BorderedCard(
 }
 
 @Composable
-private fun CardLabel(text: String) {
+private fun CardLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
+        modifier = modifier,
         text = text,
         color = AppTheme.SecondaryText,
         fontSize = rememberLabelFontSize()
@@ -348,32 +355,57 @@ private fun DateTimeCard(
     label: String,
     date: String,
     time: String,
+    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     BorderedCard(modifier = modifier) {
+        if (isCompact) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CardLabel(text = label)
+                DateTimeValue(date = date, time = time, horizontalAlignment = Alignment.Start)
+            }
+            return@BorderedCard
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            CardLabel(text = label)
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = date,
-                    color = AppTheme.PrimaryText,
-                    fontSize = rememberLabelFontSize(),
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.End
-                )
-                Text(
-                    text = time,
-                    color = AppTheme.SecondaryText,
-                    fontSize = rememberLabelFontSize(),
-                    textAlign = TextAlign.End
-                )
-            }
+            CardLabel(text = label, modifier = Modifier.weight(1f))
+            DateTimeValue(date = date, time = time, horizontalAlignment = Alignment.End)
         }
+    }
+}
+
+@Composable
+private fun DateTimeValue(
+    date: String,
+    time: String,
+    horizontalAlignment: Alignment.Horizontal,
+) {
+    Column(horizontalAlignment = horizontalAlignment) {
+        Text(
+            text = date,
+            color = AppTheme.PrimaryText,
+            fontSize = rememberLabelFontSize(),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = time,
+            color = AppTheme.SecondaryText,
+            fontSize = rememberLabelFontSize(),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
