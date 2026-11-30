@@ -6,8 +6,10 @@ import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import vm.words.ua.core.domain.managers.ByteContentManager
 import vm.words.ua.core.domain.models.ByteContent
+import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.playlist.domain.managers.PinWordPlayListManager
 import vm.words.ua.playlist.domain.models.PinPlayList
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
@@ -84,6 +86,18 @@ class PinUserWordsViewModel(
             is PinUserWordsAction.GoToUserWords -> {
                 handleGoToUserWords()
             }
+
+            is PinUserWordsAction.SelectWord -> {
+                moveToWord(action.value)
+            }
+
+            is PinUserWordsAction.DiscardChanges -> {
+                discardChanges()
+            }
+
+            is PinUserWordsAction.DismissErrorMessage -> {
+                mutableState.update { it.copy(errorMessage = null) }
+            }
         }
     }
 
@@ -112,6 +126,7 @@ class PinUserWordsViewModel(
     private fun handlePin() {
         // повторное нажатие во время запроса или после него дублировало бы слова пользователя
         if (state.value.words.isEmpty() || state.value.isLoading || state.value.showCompletionMenu) return
+        if (rejectUnsavedChanges()) return
 
         setNewValue {
             it.copy(
@@ -252,12 +267,21 @@ class PinUserWordsViewModel(
     }
 
     private fun nextWord() {
-        if (START_INDEX == state.value.index) return
-        val newIndex = state.value.index + 1
-        if (newIndex >= state.value.words.size) return
-        val word = state.value.words[newIndex]
-        setNewValue { state ->
-            state.copy(
+        moveToWord(state.value.index + 1)
+    }
+
+    private fun previousWord() {
+        moveToWord(state.value.index - 1)
+    }
+
+    /** Opens the word at [newIndex], but never drops an image or sound that was picked and not saved. */
+    private fun moveToWord(newIndex: Int) {
+        val word = state.value.words.getOrNull(newIndex) ?: return
+        if (newIndex == state.value.index) return
+        if (rejectUnsavedChanges()) return
+
+        mutableState.update {
+            it.copy(
                 index = newIndex,
                 sound = word.customSound,
                 image = word.customImage,
@@ -267,14 +291,19 @@ class PinUserWordsViewModel(
         }
     }
 
-    private fun previousWord() {
-        val newIndex = state.value.index - 1
-        if (newIndex < 0) return
-        val word = state.value.words[newIndex]
+    /** Returns true and shows a message when the current word has changes that are neither saved nor discarded. */
+    private fun rejectUnsavedChanges(): Boolean {
+        if (state.value.hasUpdate.not()) return false
 
-        setNewValue { state ->
-            state.copy(
-                index = newIndex,
+        mutableState.update { it.copy(errorMessage = ErrorMessage(UNSAVED_CHANGES_MESSAGE)) }
+        return true
+    }
+
+    private fun discardChanges() {
+        val word = state.value.currentWord ?: return
+
+        mutableState.update {
+            it.copy(
                 sound = word.customSound,
                 image = word.customImage,
                 currentUpdateId = null,
@@ -284,21 +313,19 @@ class PinUserWordsViewModel(
     }
 
     private fun saveFiles() {
-        val word = state.value.run {
-            words[index]
-        }
+        mutableState.update { current ->
+            val word = current.currentWord ?: return@update current
+            val saved = word.copy(customImage = current.image, customSound = current.sound)
 
-        word.customImage = state.value.image
-        word.customSound = state.value.sound
-        setNewValue {
-            it.copy(
-                currentUpdateId = state.value.updateId
+            current.copy(
+                words = current.words.toMutableList().apply { set(current.index, saved) },
+                currentUpdateId = current.updateId
             )
         }
     }
 
-
     companion object {
-        private const val START_INDEX = -1
+        private const val UNSAVED_CHANGES_MESSAGE =
+            "You have unsaved changes. Save them or discard them before moving to another word or pinning."
     }
 }

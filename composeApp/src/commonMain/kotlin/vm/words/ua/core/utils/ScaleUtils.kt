@@ -62,6 +62,12 @@ fun isNotPhoneFormat(): Boolean {
 }
 
 @Composable
+fun isPhoneFormat(): Boolean {
+    return !isNotPhoneFormat()
+}
+
+
+@Composable
 fun rememberInterfaceMaxWidth(): Dp {
     val scaleFactor = rememberScaleFactor()
     return remember(scaleFactor) {

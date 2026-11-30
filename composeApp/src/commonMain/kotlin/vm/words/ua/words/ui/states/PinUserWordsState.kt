@@ -3,7 +3,9 @@ package vm.words.ua.words.ui.states
 import io.github.vinceglb.filekit.PlatformFile
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.domain.models.enums.Language
+import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.core.ui.states.EndetableState
+import vm.words.ua.core.ui.states.ErrorableState
 
 data class PinUserWordsState(
     val index: Int = 0,
@@ -23,11 +25,14 @@ data class PinUserWordsState(
     val showCompletionMenu: Boolean = false,
     val pinnedUserWordIds: List<String> = emptyList(),
     val navigateToPlayListId: String? = null,
-) : EndetableState {
-
-    val hasFiles get() = image != null || sound != null
+    override val errorMessage: ErrorMessage? = null,
+) : EndetableState, ErrorableState {
 
     val hasUpdate get() = updateId != currentUpdateId && updateId != null
+
+    val hasPrevious get() = index > 0
+
+    val hasNext get() = index < words.lastIndex
 
     val currentWord: Word?
         get() = words.getOrNull(index)
@@ -38,7 +43,11 @@ data class PinUserWordsState(
         val lang: Language,
         val originalSound: ByteContent? = null,
         val originalImage: ByteContent? = null,
-        var customSound: PlatformFile? = null,
-        var customImage: PlatformFile? = null,
-    )
+        val customSound: PlatformFile? = null,
+        val customImage: PlatformFile? = null,
+    ) {
+        val hasImage get() = customImage != null
+
+        val hasSound get() = customSound != null
+    }
 }
