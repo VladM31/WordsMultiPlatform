@@ -1,19 +1,11 @@
 package vm.words.ua.core.net.client.impls
 
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.timeout
-import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.submitFormWithBinaryData
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
+import io.ktor.client.*
+import io.ktor.client.plugins.*
+import io.ktor.client.request.*
+import io.ktor.client.request.forms.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import vm.words.ua.core.config.AppRemoteConfig
@@ -21,7 +13,11 @@ import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.net.client.FileApiClient
 import vm.words.ua.core.net.requests.AudioGenerationRequest
 import vm.words.ua.core.net.requests.SaveFileRequest
+import vm.words.ua.core.net.responds.FileStatusRespond
 import vm.words.ua.core.net.responds.UploadRespond
+import vm.words.ua.core.net.utils.throwIfError
+
+private const val FILE_NAMES_PARAM = "fileNames"
 
 class KrotFileApiClient(
     private val userCacheManager: UserCacheManager,
@@ -31,6 +27,7 @@ class KrotFileApiClient(
 
     private val saveFileUrl by lazy { "${AppRemoteConfig.baseUrl}/files/upload" }
     private val textToAudioUrl by lazy { "${AppRemoteConfig.baseUrl}/files/text-to-audio" }
+    private val statusUrl by lazy { "${AppRemoteConfig.baseUrl}/files/status" }
 
     override suspend fun uploadFile(request: SaveFileRequest): UploadRespond {
         return upload(request.content, request.fileName)
@@ -55,6 +52,18 @@ class KrotFileApiClient(
 
         val bodyString = response.bodyAsText()
         return json.decodeFromString(bodyString)
+    }
+
+    override suspend fun getStatuses(fileNames: Collection<String>): List<FileStatusRespond> {
+        if (fileNames.isEmpty()) {
+            return emptyList()
+        }
+        val response: HttpResponse = httpClient.get(statusUrl) {
+            header(HttpHeaders.Authorization, "Bearer ${userCacheManager.token.value}")
+            fileNames.forEach { parameter(FILE_NAMES_PARAM, it) }
+        }
+        response.throwIfError()
+        return json.decodeFromString(response.bodyAsText())
     }
 
     suspend fun upload(fileContent: ByteArray, filename: String): UploadRespond {
@@ -92,6 +101,7 @@ class KrotFileApiClient(
             lower.endsWith(".webp") -> "image/webp"
             lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
             lower.endsWith(".png") -> "image/png"
+            lower.endsWith(".gif") -> "image/gif"
             lower.endsWith(".wav") -> "audio/wav"
             lower.endsWith(".mp3") -> "audio/mpeg"
             else -> "application/octet-stream"
