@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import vm.words.ua.core.domain.managers.ByteContentManager
+import vm.words.ua.core.domain.managers.downloadByteContentOrNull
 import vm.words.ua.exercise.domain.managers.ExerciseRecommendationManager
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
 import vm.words.ua.exercise.domain.mappers.toExerciseWordDetails
@@ -189,9 +190,9 @@ class ExerciseSelectionViewModel(
 
     private suspend fun getByteContent(word: ExerciseWordDetails): ExerciseWordDetails {
         val imageContent =
-            if (word.imageLink.isNullOrBlank()) null else byteContentManager.downloadByteContent(word.imageLink)
+            if (word.imageLink.isNullOrBlank()) null else byteContentManager.downloadByteContentOrNull(word.imageLink)
         val soundContent =
-            if (word.soundLink.isNullOrBlank()) null else byteContentManager.downloadByteContent(word.soundLink)
+            if (word.soundLink.isNullOrBlank()) null else byteContentManager.downloadByteContentOrNull(word.soundLink)
         return word.copy(
             imageContent = imageContent,
             soundContent = soundContent
