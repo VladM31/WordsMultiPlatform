@@ -47,21 +47,21 @@ The project follows a clean architecture approach with dependency injection (Kod
 
 ## Tech Stack
 
-| Category | Technologies |
-|----------|-------------|
-| **Language** | Kotlin 2.2, Kotlin Multiplatform |
-| **UI** | Compose Multiplatform |
-| **Async** | Kotlin Coroutines, StateFlow |
-| **DI** | Kodein |
-| **Networking** | Ktor Client (OkHttp / JS / Darwin engines) |
-| **Serialization** | Kotlinx Serialization |
-| **Auth** | Firebase Authentication, Google Sign-In |
-| **Analytics** | Firebase Analytics, Firebase Crashlytics |
-| **Storage** | Multiplatform Settings |
-| **Charts** | KoalaPlot |
-| **PDF** | PDFBox (Desktop), pdfjs-dist (Web), PDFKit (iOS), android-pdf-viewer (Android) |
-| **Files** | FileKit |
-| **Build** | Gradle (Kotlin DSL) |
+| Category          | Technologies                                                                             |
+|-------------------|------------------------------------------------------------------------------------------|
+| **Language**      | Kotlin 2.2, Kotlin Multiplatform                                                         |
+| **UI**            | Compose Multiplatform                                                                    |
+| **Async**         | Kotlin Coroutines, StateFlow                                                             |
+| **DI**            | Kodein                                                                                   |
+| **Networking**    | Ktor Client (OkHttp / JS / Darwin engines)                                               |
+| **Serialization** | Kotlinx Serialization                                                                    |
+| **Auth**          | Firebase Authentication, Google Sign-In                                                  |
+| **Analytics**     | Firebase Analytics, Firebase Crashlytics                                                 |
+| **Storage**       | Multiplatform Settings                                                                   |
+| **Charts**        | KoalaPlot                                                                                |
+| **PDF**           | Server-side page rendering (`/utility-api/render/pdf`), shown as images on all platforms |
+| **Files**         | FileKit                                                                                  |
+| **Build**         | Gradle (Kotlin DSL)                                                                      |
 
 ## Quick Start
 

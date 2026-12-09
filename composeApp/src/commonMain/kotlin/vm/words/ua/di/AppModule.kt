@@ -7,6 +7,7 @@ import vm.words.ua.core.di.coreModule
 import vm.words.ua.exercise.di.exerciseModule
 import vm.words.ua.learning.di.learningModule
 import vm.words.ua.navigation.di.navigationModule
+import vm.words.ua.pdf.di.pdfModule
 import vm.words.ua.playlist.di.playlistModule
 import vm.words.ua.settings.di.settingsModule
 import vm.words.ua.subscribes.di.subscribesModule
@@ -24,6 +25,7 @@ val appModules = DI {
     import(exerciseModule)
     import(playlistModule)
     import(settingsModule)
+    import(pdfModule)
 }
 
 object DiContainer {

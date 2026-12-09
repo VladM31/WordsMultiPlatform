@@ -59,7 +59,6 @@ kotlin {
             baseName = "ComposeApp"
             isStatic = true
             xcf.add(this)
-            linkerOpts("-framework", "PDFKit")
             linkerOpts("-undefined", "dynamic_lookup")
         }
     }
@@ -120,7 +119,6 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutinesSwing)
                 implementation(libs.ktor.client.okhttp)
-                implementation("org.apache.pdfbox:pdfbox:2.0.30")
                 implementation(libs.mp3spi)
                 implementation(libs.tritonus.share)
 
@@ -132,7 +130,6 @@ kotlin {
         val jsMain by getting {
             dependencies {
                 implementation(libs.ktor.client.js)
-                implementation(npm("pdfjs-dist", "4.7.76"))
                 implementation(compose.html.core)
 
                 implementation(libs.connectivity.http)

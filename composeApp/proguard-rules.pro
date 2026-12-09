@@ -5,7 +5,7 @@
     public static void main(java.lang.String[]);
 }
 
-# Suppress warnings for missing BouncyCastle classes (optional dependency for PDFBox encryption)
+# Suppress warnings for missing BouncyCastle classes
 -dontwarn org.bouncycastle.**
 
 # Suppress warnings for optional Log4j classes
