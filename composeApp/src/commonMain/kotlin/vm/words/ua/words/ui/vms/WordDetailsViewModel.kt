@@ -2,15 +2,16 @@ package vm.words.ua.words.ui.vms
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import vm.words.ua.core.domain.managers.ByteContentManager
+import vm.words.ua.core.domain.managers.FileStatusManager
 import vm.words.ua.core.domain.models.ByteContent
+import vm.words.ua.core.net.exceptions.ApiException
+import vm.words.ua.core.net.exceptions.FileNotReadyException
+import vm.words.ua.core.net.responds.FileStatus
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
 import vm.words.ua.words.domain.managers.SoundManager
@@ -19,10 +20,18 @@ import vm.words.ua.words.domain.models.DeleteUserWord
 import vm.words.ua.words.domain.models.filters.UserWordFilter
 import vm.words.ua.words.ui.actions.WordDetailsAction
 import vm.words.ua.words.ui.states.WordDetailsState
+import vm.words.ua.words.ui.states.WordImageIssue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val FAST_POLL_COUNT = 3
+private val FAST_POLL_DELAY = 2.seconds
+private val SLOW_POLL_DELAY = 10.seconds
 
 class WordDetailsViewModel(
     private val byteContentManager: ByteContentManager,
+    private val fileStatusManager: FileStatusManager,
     private val soundManager: SoundManager,
     private val userWordManager: UserWordManager,
     private val subscribeManager: SubscribeCacheManager
@@ -30,6 +39,8 @@ class WordDetailsViewModel(
 
     private val mutableState = MutableStateFlow(WordDetailsState())
     val state: StateFlow<WordDetailsState> = mutableState
+
+    private var imagePollJob: Job? = null
 
     fun sent(action: WordDetailsAction) {
         when (action) {
@@ -94,7 +105,7 @@ class WordDetailsViewModel(
 
                 val imageTask = async {
                     if (previousWord?.imageLink != action.word.imageLink) {
-                        getContent(action.word.imageLink)
+                        getImage(action.word.imageLink)
                     } else {
                         state.value.image
                     }
@@ -114,6 +125,9 @@ class WordDetailsViewModel(
                         isActiveSubscribe = isActiveSubscribe
                     )
                 }
+                if (state.value.imageIssue == WordImageIssue.PENDING) {
+                    startImagePolling(action.word.imageLink)
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
                 mutableState.update {
@@ -124,6 +138,94 @@ class WordDetailsViewModel(
             }
         }
     }
+
+    /**
+     * The image is validated on the server for minutes, so a pending file is shown as a loader and polled.
+     * Rejected and failed files are shown as an error placeholder.
+     */
+    private suspend fun getImage(link: String?): ByteContent? {
+        mutableState.update { it.copy(imageIssue = null) }
+        if (link.isNullOrBlank()) {
+            return null
+        }
+        return try {
+            byteContentManager.downloadByteContent(link)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FileNotReadyException) {
+            mutableState.update { it.copy(imageIssue = WordImageIssue.PENDING) }
+            null
+        } catch (e: ApiException) {
+            e.printStackTrace()
+            if (e.isNotFound) {
+                resolveMissingImage(link)
+            }
+            null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    /** 404 for a validated file is not a plain absence, the status tells whether it was rejected. */
+    private suspend fun resolveMissingImage(link: String) {
+        val issue = when (requestStatus(fileNameOf(link))) {
+            FileStatus.REJECTED -> WordImageIssue.REJECTED
+            FileStatus.FAILED -> WordImageIssue.FAILED
+            else -> null
+        }
+        mutableState.update { it.copy(imageIssue = issue) }
+    }
+
+    private fun startImagePolling(link: String?) {
+        imagePollJob?.cancel()
+        if (link.isNullOrBlank()) {
+            return
+        }
+        val fileName = fileNameOf(link)
+        imagePollJob = viewModelScope.launch(Dispatchers.Default) {
+            var attempt = 0
+            while (state.value.imageIssue == WordImageIssue.PENDING) {
+                delay(pollDelay(attempt))
+                attempt++
+                applyImageStatus(link, requestStatus(fileName))
+            }
+        }
+    }
+
+    private suspend fun applyImageStatus(link: String, status: FileStatus) {
+        when (status) {
+            FileStatus.DONE -> showReadyImage(link)
+            FileStatus.REJECTED -> mutableState.update { it.copy(imageIssue = WordImageIssue.REJECTED) }
+            FileStatus.FAILED -> mutableState.update { it.copy(imageIssue = WordImageIssue.FAILED) }
+            else -> Unit
+        }
+    }
+
+    /** DONE with a failed download is an error on the server side, the next poll just repeats the request. */
+    private suspend fun showReadyImage(link: String) {
+        val content = getContent(link) ?: return
+        mutableState.update { it.copy(image = content, imageIssue = null) }
+    }
+
+    /** A network error must not stop the polling, so it is treated as "still pending". */
+    private suspend fun requestStatus(fileName: String): FileStatus {
+        return try {
+            // A file that is absent in the answer is not available for this user
+            fileStatusManager.findStatuses(listOf(fileName))[fileName] ?: FileStatus.FAILED
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+            FileStatus.PENDING
+        }
+    }
+
+    private fun pollDelay(attempt: Int): Duration {
+        return if (attempt < FAST_POLL_COUNT) FAST_POLL_DELAY else SLOW_POLL_DELAY
+    }
+
+    private fun fileNameOf(link: String): String = link.substringAfterLast('/')
 
     /** Ошибка загрузки одного файла не должна отбрасывать второй, поэтому возвращаем null */
     private suspend fun getContent(link: String?): ByteContent? {

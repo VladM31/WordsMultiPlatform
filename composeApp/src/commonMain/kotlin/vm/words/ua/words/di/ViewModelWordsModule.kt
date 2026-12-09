@@ -4,19 +4,13 @@ import org.kodein.di.DI
 import org.kodein.di.bind
 import org.kodein.di.factory
 import org.kodein.di.instance
-import vm.words.ua.words.ui.vms.DefaultAddWordViewModel
-import vm.words.ua.words.ui.vms.PinUserWordsViewModel
-import vm.words.ua.words.ui.vms.UserWordFilterViewModel
-import vm.words.ua.words.ui.vms.UserWordsViewModel
-import vm.words.ua.words.ui.vms.WordDetailsViewModel
-import vm.words.ua.words.ui.vms.WordEditViewModel
-import vm.words.ua.words.ui.vms.WordFilterViewModel
-import vm.words.ua.words.ui.vms.WordsViewModel
+import vm.words.ua.words.ui.vms.*
 
 internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
     bind<WordDetailsViewModel>() with factory {
         WordDetailsViewModel(
             byteContentManager = instance(),
+            fileStatusManager = instance(),
             soundManager = instance(),
             subscribeManager = instance(),
             userWordManager = instance()

@@ -115,6 +115,7 @@ class UserWordManagerImpl(
                 val bytes = img.readBytes()
                 if (bytes.isEmpty()) return@let null
                 val req = SaveFileRequest(content = bytes, fileName = img.name)
+                // The image is validated asynchronously, screens poll its status while it is not DONE
                 fileClient.uploadFile(req).fileName
             } catch (e: Throwable) {
                 println("UserWordManager: Image upload failed: ${e.message}")

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +42,7 @@ import vm.words.ua.words.ui.bundles.WordDetailsBundle
 import vm.words.ua.words.ui.bundles.WordEditBundle
 import vm.words.ua.words.ui.components.*
 import vm.words.ua.words.ui.states.WordDetailsState
+import vm.words.ua.words.ui.states.WordImageIssue
 import vm.words.ua.words.ui.vms.WordDetailsViewModel
 import wordsmultiplatform.composeapp.generated.resources.Res
 import wordsmultiplatform.composeapp.generated.resources.image_icon
@@ -132,12 +134,14 @@ private fun Content(
             )
         }
 
+        val image: (@Composable (Modifier) -> Unit)? = imageSlot(state)
+
         if (isCompact) {
-            CompactLayout(image = state.image, details = details)
+            CompactLayout(image = image, details = details)
             return@BoxWithConstraints
         }
 
-        WideLayout(image = state.image, maxWidth = maxWidth, details = details)
+        WideLayout(image = image, maxWidth = maxWidth, details = details)
     }
 }
 
@@ -226,7 +230,7 @@ private fun LoadingContent(modifier: Modifier = Modifier) {
 /** Phone layout: the image (if any) on top, then the cards, all in one scrollable column. */
 @Composable
 private fun CompactLayout(
-    image: ByteContent?,
+    image: (@Composable (Modifier) -> Unit)?,
     details: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -238,14 +242,11 @@ private fun CompactLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
-        image?.let {
-            WordImage(
-                image = it,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(PHONE_IMAGE_HEIGHT.dp)
-            )
-        }
+        image?.invoke(
+            Modifier
+                .fillMaxWidth()
+                .height(PHONE_IMAGE_HEIGHT.dp)
+        )
         details(Modifier.fillMaxWidth())
     }
 }
@@ -253,7 +254,7 @@ private fun CompactLayout(
 /** Tablet / desktop layout: the image on the left, the cards on the right; a single column without an image. */
 @Composable
 private fun WideLayout(
-    image: ByteContent?,
+    image: (@Composable (Modifier) -> Unit)?,
     maxWidth: Dp,
     details: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier
@@ -283,9 +284,8 @@ private fun WideLayout(
                 .fillMaxHeight(),
             horizontalArrangement = Arrangement.spacedBy(ScreenPadding)
         ) {
-            WordImage(
-                image = image,
-                modifier = Modifier
+            image(
+                Modifier
                     .weight(WIDE_IMAGE_WEIGHT)
                     .fillMaxHeight()
             )
@@ -395,6 +395,55 @@ private fun UserWordDates(
                 .fillMaxHeight()
         )
     }
+}
+
+/** The image, or a placeholder while it is validated / after it was rejected; null when the word has no image. */
+private fun imageSlot(state: WordDetailsState): (@Composable (Modifier) -> Unit)? {
+    val image = state.image
+    if (image != null) {
+        return { slotModifier -> WordImage(image = image, modifier = slotModifier) }
+    }
+    val issue = state.imageIssue ?: return null
+    return { slotModifier -> ImageIssuePlaceholder(issue = issue, modifier = slotModifier) }
+}
+
+@Composable
+private fun ImageIssuePlaceholder(
+    issue: WordImageIssue,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(ImageShape)
+            .background(AppTheme.PrimaryColor.copy(alpha = IMAGE_PLACEHOLDER_ALPHA)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(ScreenPadding)
+        ) {
+            if (issue == WordImageIssue.PENDING) {
+                CircularProgressIndicator(
+                    color = AppTheme.PrimaryColor,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Text(
+                text = issue.message(),
+                color = AppTheme.SecondaryText,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+private fun WordImageIssue.message(): String = when (this) {
+    WordImageIssue.PENDING -> "Checking the image..."
+    WordImageIssue.REJECTED -> "The image did not pass the check. Please choose another one."
+    WordImageIssue.FAILED -> "The image check failed. Please upload the image again."
 }
 
 @Composable

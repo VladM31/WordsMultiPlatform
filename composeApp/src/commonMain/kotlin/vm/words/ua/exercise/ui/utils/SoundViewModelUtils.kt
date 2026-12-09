@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vm.words.ua.core.domain.managers.ByteContentManager
+import vm.words.ua.core.domain.managers.downloadByteContentOrNull
 import vm.words.ua.words.domain.managers.SoundManager
 
 fun ViewModel.runSound(
@@ -17,7 +18,7 @@ fun ViewModel.runSound(
         return
     }
     viewModelScope.launch(Dispatchers.Default) {
-        val content = contentManager.downloadByteContent(soundLink)
+        val content = contentManager.downloadByteContentOrNull(soundLink) ?: return@launch
         withContext(Dispatchers.Main) {
             soundManager.playSound(content)
         }
