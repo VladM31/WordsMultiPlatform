@@ -18,6 +18,11 @@ object AppRemoteConfig {
     private const val STORAGE_JSON_KEY = "remote_config_json"
     private const val DEFAULT_BASE_URL = "https://study-words.com"
     private const val DEFAULT_TELEGRAM_BOT = "https://t.me/needlework_number_bot"
+    private const val DEV_BASE_URL = "https://dev.study-words.com"
+    private const val DEV_TELEGRAM_BOT = "https://t.me/test_notification_vm_bot"
+
+    /** Single switch: true sends every request to the dev host, false uses the remote config (production). */
+    const val IS_DEV_MODE = true
 
     const val CURRENT_VERSION = "1.1.7"
 
@@ -39,8 +44,11 @@ object AppRemoteConfig {
     }
 
     val baseUrl: String
-        //        get() = configData?.baseUrl ?: DEFAULT_BASE_URL
-        get() = "https://dev.study-words.com"
+        get() = if (IS_DEV_MODE) DEV_BASE_URL else configData?.baseUrl ?: DEFAULT_BASE_URL
+
+    /** Host of [baseUrl] without scheme, used by the connectivity check so it probes the server the app talks to. */
+    val host: String
+        get() = baseUrl.substringAfter("://").substringBefore('/')
 
     val currentVersion: String
         get() = CURRENT_VERSION
@@ -58,8 +66,7 @@ object AppRemoteConfig {
         get() = getUnknowPlatformDetails().policy
 
     val telegramBotLink: String
-        //        get() = configData?.telegramBotLink ?: DEFAULT_TELEGRAM_BOT
-        get() = "https://t.me/test_notification_vm_bot"
+        get() = if (IS_DEV_MODE) DEV_TELEGRAM_BOT else configData?.telegramBotLink ?: DEFAULT_TELEGRAM_BOT
 
     val updateLink: String
         get() = getPlatformDetails().updateLink
