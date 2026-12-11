@@ -26,6 +26,7 @@ import vm.words.ua.core.utils.rememberScaleFactor
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.policy.ui.components.PolicyConsentDialog
 import vm.words.ua.utils.hints.ui.components.SimpleHintHost
 
 @Composable
@@ -48,6 +49,13 @@ fun LoginScreen(
         if (state.isEnd) {
             navController.navigateAndClear(Screen.Home)
         }
+    }
+
+    if (state.isPolicyAccepted.not()) {
+        PolicyConsentDialog(
+            onOpenPolicy = { navController.navigate(Screen.Policy) },
+            onAccept = { viewModel.sent(LoginAction.AcceptPolicy) }
+        )
     }
 
     SimpleHintHost(

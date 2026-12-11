@@ -12,6 +12,7 @@ internal val viewModelDi = DI.Module("viewModel") {
         LoginViewModel(
             authManager = instance(),
             authHistoryManager = instance(),
+            policyConsentManager = instance(),
             analytics = instance(),
             googleApiManager = instance(),
             googleAuthManager = instance(),

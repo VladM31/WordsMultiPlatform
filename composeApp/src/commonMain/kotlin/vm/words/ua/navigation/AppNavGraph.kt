@@ -46,6 +46,7 @@ fun AppNavGraph() {
         PlayListScreenProvider(),
         ExerciseScreenProvider(),
         SettingScreenProvider(),
+        PolicyScreenProvider(),
         LearningScreenProvider()
     )
 

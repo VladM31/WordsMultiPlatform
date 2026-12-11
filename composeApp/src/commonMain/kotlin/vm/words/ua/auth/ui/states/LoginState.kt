@@ -11,6 +11,7 @@ data class LoginState(
     val username: String = "",
     val password: String = "",
     val isGoogleSignInAvailable: Boolean = false,
+    val isPolicyAccepted: Boolean = false,
     val telegramLoginSession: TelegramAuthSession? = null,
     override val errorMessage: ErrorMessage? = null,
     override val isEnd: Boolean = false

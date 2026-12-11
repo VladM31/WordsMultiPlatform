@@ -10,6 +10,7 @@ import vm.words.ua.media.di.mediaModule
 import vm.words.ua.navigation.di.navigationModule
 import vm.words.ua.pdf.di.pdfModule
 import vm.words.ua.playlist.di.playlistModule
+import vm.words.ua.policy.di.policyModule
 import vm.words.ua.settings.di.settingsModule
 import vm.words.ua.subscribes.di.subscribesModule
 import vm.words.ua.utils.net.di.newUtilsModule
@@ -28,6 +29,7 @@ val appModules = DI {
     import(playlistModule)
     import(settingsModule)
     import(pdfModule)
+    import(policyModule)
 }
 
 object DiContainer {

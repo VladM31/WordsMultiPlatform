@@ -15,10 +15,12 @@ import vm.words.ua.auth.ui.validation.loginValidator
 import vm.words.ua.core.analytics.Analytics
 import vm.words.ua.core.analytics.AnalyticsEvents
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.policy.domain.managers.PolicyConsentManager
 
 class LoginViewModel(
     private val authManager: AuthManager,
     private val authHistoryManager: AuthHistoryManager,
+    private val policyConsentManager: PolicyConsentManager,
     private val analytics: Analytics,
     private val googleAuthManager: GoogleAuthManager,
     telegramWebAppManager: TelegramWebAppManager,
@@ -31,6 +33,7 @@ class LoginViewModel(
         LoginState(
             username = authHistoryManager.lastUsername.orEmpty(),
             isGoogleSignInAvailable = googleApiManager.isAvailable() && telegramWebAppManager.isAvailable.not(),
+            isPolicyAccepted = policyConsentManager.isAccepted,
             telegramLoginSession = telegramAuthManager.session
         )
     )
@@ -44,8 +47,14 @@ class LoginViewModel(
             is LoginAction.SetUsername -> setUsername(action)
             is LoginAction.SetPassword -> setPassword(action)
             is LoginAction.GoogleSignIn -> handleGoogleSignIn()
+            is LoginAction.AcceptPolicy -> acceptPolicy()
             is LoginAction.DismissErrorMessage -> mutableState.value = state.value.copy(errorMessage = null)
         }
+    }
+
+    private fun acceptPolicy() {
+        policyConsentManager.accept()
+        mutableState.value = state.value.copy(isPolicyAccepted = true)
     }
 
     private fun handleGoogleSignIn() {
