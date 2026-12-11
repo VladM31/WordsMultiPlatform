@@ -274,6 +274,11 @@ class WordDetailsViewModel(
         val sound = mutableState.value.sound ?: return
         viewModelScope.launch {
             try {
+                // The play button is a toggle: a second tap while the sound is playing stops it
+                if (soundManager.isPlaying.value) {
+                    soundManager.stopSound()
+                    return@launch
+                }
                 soundManager.playSound(sound)
             } catch (e: CancellationException) {
                 throw e

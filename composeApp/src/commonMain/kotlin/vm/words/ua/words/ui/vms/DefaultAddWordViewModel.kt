@@ -3,6 +3,7 @@ package vm.words.ua.words.ui.vms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,10 @@ class DefaultAddWordViewModel(
 
     private val validator = defaultAddWordValidator(mutableState)
     val state: StateFlow<DefaultAddWordState> = mutableState
+
+    init {
+        observePlayback()
+    }
 
 
     private fun checkSubscribe(action: DefaultAddWordAction.Init) {
@@ -81,28 +86,34 @@ class DefaultAddWordViewModel(
 
     private fun handlePlaySound() {
         val soundUri = state.value.sound ?: return
-        mutableState.update {
-            it.copy(isPlaying = true)
-        }
-
 
         viewModelScope.launch(Dispatchers.Default) {
             try {
+                // The play button is a toggle: a second tap while the sound is playing stops it
+                if (soundManager.isPlaying.value) {
+                    withContext(Dispatchers.Main) { soundManager.stopSound() }
+                    return@launch
+                }
                 val content = soundUri.readBytes()
 
                 withContext(Dispatchers.Main) {
                     soundManager.playSound(ByteContent(content))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                println("PinUserWordsViewModel - handlePlaySound: ${e.message}")
-            } finally {
-                mutableState.update {
-                    it.copy(isPlaying = false)
-                }
+                println("DefaultAddWordViewModel - handlePlaySound: ${e.message}")
             }
-
         }
+    }
 
+    /** The flag follows the real playback, so the button can turn into "stop" until the sound ends. */
+    private fun observePlayback() {
+        viewModelScope.launch {
+            soundManager.isPlaying.collect { isPlaying ->
+                mutableState.update { it.copy(isPlaying = isPlaying) }
+            }
+        }
     }
 
     private fun DefaultAddWordState.toInsertWord() = SaveWord(

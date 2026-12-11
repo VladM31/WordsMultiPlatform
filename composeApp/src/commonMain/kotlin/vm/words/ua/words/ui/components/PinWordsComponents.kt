@@ -6,10 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -211,15 +211,14 @@ fun PinSoundSection(
             ) {
                 Surface(
                     onClick = onPlay,
-                    enabled = isPlaying.not(),
                     shape = ButtonShape,
                     color = AppTheme.PrimaryColor,
                     modifier = Modifier.size((PLAY_BUTTON_SIZE * rememberScaleFactor()).dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.AutoMirrored.Filled.VolumeUp else Icons.Outlined.PlayArrow,
-                            contentDescription = "Play sound",
+                            imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Outlined.PlayArrow,
+                            contentDescription = if (isPlaying) "Stop sound" else "Play sound",
                             tint = AppTheme.White,
                             modifier = Modifier.size(28.dp)
                         )

@@ -2,9 +2,9 @@ package vm.words.ua.words.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -41,16 +41,13 @@ fun SelectSoundMenu(
             ) {
                 Button(
                     onClick = onPlayClick,
-                    enabled = isPlay.not(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isPlay) AppTheme.PrimaryGray else AppTheme.PrimaryColor,
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = AppTheme.PrimaryColor),
                     modifier = Modifier
                         .size(getIconButtonSize() * 1.5f)
                 ) {
                     Icon(
-                        imageVector = if (isPlay) Icons.AutoMirrored.Filled.VolumeUp else Icons.Filled.PlayArrow,
-                        contentDescription = "Play sound",
+                        imageVector = if (isPlay) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        contentDescription = if (isPlay) "Stop sound" else "Play sound",
                         tint = AppTheme.PrimaryBack,
                         modifier = Modifier.size(rememberIconSize() * 1.5f)
                     )

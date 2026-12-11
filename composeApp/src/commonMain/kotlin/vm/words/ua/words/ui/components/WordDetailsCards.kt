@@ -4,8 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -298,15 +298,14 @@ private fun PlaySoundButton(
 ) {
     Surface(
         onClick = onClick,
-        enabled = isPlaying.not(),
         modifier = modifier.size(60.dp),
         shape = RoundedCornerShape(16.dp),
         color = AppTheme.White.copy(alpha = 0.9f)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (isPlaying) Icons.AutoMirrored.Filled.VolumeUp else Icons.Outlined.PlayArrow,
-                contentDescription = if (isPlaying) "Playing sound" else "Play sound",
+                imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Outlined.PlayArrow,
+                contentDescription = if (isPlaying) "Stop sound" else "Play sound",
                 tint = AppTheme.PrimaryColor,
                 modifier = Modifier.size(32.dp)
             )

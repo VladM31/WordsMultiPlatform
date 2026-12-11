@@ -3,8 +3,8 @@ package vm.words.ua.words.ui.vms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -28,6 +28,10 @@ class WordEditViewModel(
 
     private val mutableState = MutableStateFlow(WordEditState())
     val state: StateFlow<WordEditState> = mutableState
+
+    init {
+        observePlayback()
+    }
 
     fun sent(action: WordEditAction) {
         when (action) {
@@ -62,23 +66,34 @@ class WordEditViewModel(
 
     private fun handlePlay() {
         val soundFile = mutableState.value.sound ?: return
-        mutableState.update { it.copy(isPlaying = true) }
         viewModelScope.launch(Dispatchers.Default) {
             try {
+                // The play button is a toggle: a second tap while the sound is playing stops it
+                if (soundManager.isPlaying.value) {
+                    withContext(Dispatchers.Main) { soundManager.stopSound() }
+                    return@launch
+                }
                 val content = soundFile.readBytes()
                 withContext(Dispatchers.Main) {
                     soundManager.playSound(ByteContent(content))
                 }
-
-                delay(2500)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 mutableState.update {
                     it.copy(
                         errorMessage = ErrorMessage(e.message ?: "Error playing sound")
                     )
                 }
-            } finally {
-                mutableState.update { it.copy(isPlaying = false) }
+            }
+        }
+    }
+
+    /** The flag follows the real playback, so the button can turn into "stop" until the sound ends. */
+    private fun observePlayback() {
+        viewModelScope.launch {
+            soundManager.isPlaying.collect { isPlaying ->
+                mutableState.update { it.copy(isPlaying = isPlaying) }
             }
         }
     }

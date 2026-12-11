@@ -40,6 +40,9 @@ class PinUserWordsViewModel(
 
     val state: StateFlow<PinUserWordsState> = mutableState
 
+    init {
+        observePlayback()
+    }
 
     private fun setNewValue(factory: (PinUserWordsState) -> PinUserWordsState) {
         mutableState.value = factory(state.value)
@@ -101,26 +104,36 @@ class PinUserWordsViewModel(
         }
     }
 
+    /** The play button is a toggle: a second tap while the sound is playing stops it. */
     private fun handlePlaySound() {
         val soundUri = state.value.sound ?: return
-        setNewValue { it.copy(isPlay = true) }
 
         viewModelScope.launch(Dispatchers.Default) {
             try {
+                if (soundManager.isPlaying.value) {
+                    withContext(Dispatchers.Main) { soundManager.stopSound() }
+                    return@launch
+                }
                 val content = soundUri.readBytes()
 
                 withContext(Dispatchers.Main) {
                     soundManager.playSound(ByteContent(content))
                 }
-
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 println("PinUserWordsViewModel - handlePlaySound: ${e.message}")
-            } finally {
-                setNewValue { it.copy(isPlay = false) }
             }
-
         }
+    }
 
+    /** The flag follows the real playback, so the button can turn into "stop" until the sound ends. */
+    private fun observePlayback() {
+        viewModelScope.launch {
+            soundManager.isPlaying.collect { isPlaying ->
+                mutableState.update { it.copy(isPlay = isPlaying) }
+            }
+        }
     }
 
     private fun handlePin() {
