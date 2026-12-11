@@ -621,11 +621,27 @@
         }, 200);
     };
 
+    // Kotlin/Wasm needs WasmGC + exception handling. Older browsers get the Kotlin/JS build.
+    const supportsKotlinWasm = (function () {
+        try {
+            if (typeof WebAssembly !== 'object' || typeof WebAssembly.validate !== 'function') return false;
+            const gc = WebAssembly.validate(new Uint8Array(
+                [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+            const exceptions = WebAssembly.validate(new Uint8Array(
+                [0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 6, 64, 25, 11, 11]));
+            return gc && exceptions;
+        } catch (e) {
+            return false;
+        }
+    })();
+    const bundleName = supportsKotlinWasm ? 'composeApp.js' : 'composeApp-js.js';
+    console.log('Using ' + (supportsKotlinWasm ? 'Wasm' : 'JS') + ' bundle: ' + bundleName);
+
     const appVersion = window.__APP_VERSION__ || 'dev';
     const script = document.createElement('script');
-    script.src = `composeApp.js?v=${appVersion}`;
+    script.src = `${bundleName}?v=${appVersion}`;
     script.onerror = function () {
-        console.error('Failed to load composeApp.js');
+        console.error('Failed to load ' + bundleName);
         const loader = document.getElementById('app-loader');
         if (loader) {
             loader.innerHTML = '<div style="padding:20px;font-family:sans-serif;color:#fff;text-align:center;">' +

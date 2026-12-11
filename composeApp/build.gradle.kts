@@ -1,6 +1,18 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+
+// Replacement for the deprecated project.exec { }
+fun runCommand(vararg command: String, workDir: File? = null, ignoreExitValue: Boolean = false) {
+    val process = ProcessBuilder(*command)
+        .apply { workDir?.let { directory(it) }; inheritIO() }
+        .start()
+    val code = process.waitFor()
+    if (code != 0 && !ignoreExitValue) {
+        throw GradleException("Command failed with exit code $code: ${command.joinToString(" ")}")
+    }
+}
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -26,6 +38,8 @@ kotlin {
         browser {
             commonWebpackConfig {
                 sourceMaps = false
+                // Different name from the wasmJs bundle (composeApp.js) so both fit in one folder
+                outputFileName = "composeApp-js.js"
             }
 
             runTask {
@@ -60,6 +74,18 @@ kotlin {
             isStatic = true
             xcf.add(this)
             linkerOpts("-undefined", "dynamic_lookup")
+        }
+    }
+
+    // Default template + custom "device" group (android + ios) -> deviceMain.
+    // Replaces manual dependsOn() calls, which disabled the default template.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("device") {
+                withAndroidTarget()
+                withIos()
+            }
         }
     }
 
@@ -166,12 +192,7 @@ kotlin {
             }
         }
 
-        val deviceMain by creating {
-            dependsOn(commonMain)
-            androidMain.dependsOn(this)
-            iosArm64Main.dependsOn(this)
-            iosSimulatorArm64Main.dependsOn(this)
-
+        val deviceMain by getting {
             dependencies {
                 implementation(libs.connectivity.device)
                 implementation(libs.connectivity.compose.device)
@@ -182,8 +203,7 @@ kotlin {
             }
         }
 
-        val iosMain by creating {
-            dependsOn(deviceMain)
+        val iosMain by getting {
             dependencies {
                 implementation(libs.firebase.analytics)
 
@@ -191,8 +211,6 @@ kotlin {
                 implementation(libs.connectivity.compose.http)
             }
         }
-        iosArm64Main.dependsOn(iosMain)
-        iosSimulatorArm64Main.dependsOn(iosMain)
     }
 }
 
@@ -283,6 +301,23 @@ tasks.withType<Copy> {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+// One web build: Wasm for modern browsers, JS fallback for old ones.
+// index.html (from wasmJsMain) picks the bundle at runtime. Output: build/dist/web
+tasks.register<Copy>("webDistribution") {
+    group = "build"
+    description = "Assemble wasmJs + js production builds into build/dist/web"
+    dependsOn("wasmJsBrowserDistribution", "jsBrowserDistribution")
+
+    val dist = layout.buildDirectory.dir("dist")
+    into(dist.map { it.dir("web") })
+
+    // JS first, but without its own index.html: the wasmJs one does the switching
+    from(dist.map { it.dir("js/productionExecutable") }) {
+        exclude("index.html", "composeApp.js.LICENSE.txt")
+    }
+    from(dist.map { it.dir("wasmJs/productionExecutable") })
+}
+
 tasks.register("installAndRunDebug") {
     group = "android"
     description = "Install and run the debug APK on connected device"
@@ -293,9 +328,7 @@ tasks.register("installAndRunDebug") {
             val adbPath = android.adbExecutable.absolutePath
             println("Using ADB: $adbPath")
 
-            project.exec {
-                commandLine(adbPath, "shell", "am", "start", "-n", "vm.words.ua/.MainActivity")
-            }
+            runCommand(adbPath, "shell", "am", "start", "-n", "vm.words.ua/.MainActivity")
 
             println("✓ Application launched successfully!")
         } catch (e: Exception) {
@@ -316,36 +349,25 @@ tasks.register("iosSimulatorArm64Run") {
         val xcodebuildPath = "/usr/bin/xcodebuild"
 
         println("🔨 Building with xcodebuild...")
-        project.exec {
-            workingDir = file("${rootProject.projectDir}/iosApp")
-            commandLine(
-                xcodebuildPath,
-                "-project", "iosApp.xcodeproj",
-                "-scheme", "iosApp",
-                "-configuration", "Debug",
-                "-sdk", "iphonesimulator",
-                "-destination", "platform=iOS Simulator,name=iPhone 17 Pro",
-                "build"
-            )
-        }
+        runCommand(
+            xcodebuildPath,
+            "-project", "iosApp.xcodeproj",
+            "-scheme", "iosApp",
+            "-configuration", "Debug",
+            "-sdk", "iphonesimulator",
+            "-destination", "platform=iOS Simulator,name=iPhone 17 Pro",
+            "build",
+            workDir = file("${rootProject.projectDir}/iosApp")
+        )
 
         println("🚀 Launching iOS Simulator...")
         val homeDir = System.getProperty("user.home")
         val appPath = "$homeDir/Library/Developer/Xcode/DerivedData/iosApp-bxpfibllityukmdutqwcfggofsxj/Build/Products/Debug-iphonesimulator/WordsMultiPlatform.app"
 
         try {
-            project.exec {
-                commandLine("xcrun", "simctl", "boot", "iPhone 17 Pro")
-                isIgnoreExitValue = true
-            }
-
-            project.exec {
-                commandLine("xcrun", "simctl", "install", "booted", appPath)
-            }
-
-            project.exec {
-                commandLine("xcrun", "simctl", "launch", "booted", "vm.words.ua.WordsMultiPlatform")
-            }
+            runCommand("xcrun", "simctl", "boot", "iPhone 17 Pro", ignoreExitValue = true)
+            runCommand("xcrun", "simctl", "install", "booted", appPath)
+            runCommand("xcrun", "simctl", "launch", "booted", "vm.words.ua.WordsMultiPlatform")
 
             println("✅ iOS app launched successfully on simulator!")
         } catch (e: Exception) {
