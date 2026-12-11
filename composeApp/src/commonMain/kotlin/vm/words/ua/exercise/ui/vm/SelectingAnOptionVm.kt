@@ -6,15 +6,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import vm.words.ua.core.domain.managers.ByteContentManager
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
 import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.domain.models.data.ExerciseWordDetails
 import vm.words.ua.exercise.ui.actions.SelectingAnOptionAction
 import vm.words.ua.exercise.ui.states.SelectingAnOptionState
-import vm.words.ua.exercise.ui.utils.runSound
 import vm.words.ua.exercise.ui.utils.toOptionText
-import vm.words.ua.words.domain.managers.SoundManager
+import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.ui.utils.runSound
 
 class SelectingAnOptionVm(
     private val soundManager: SoundManager,

@@ -31,6 +31,7 @@ import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.*
 import vm.words.ua.core.utils.*
 import vm.words.ua.di.rememberInstance
+import vm.words.ua.media.ui.components.ZoomableImageDialog
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.navigation.rememberParamOrThrow

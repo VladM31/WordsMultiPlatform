@@ -7,13 +7,13 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import vm.words.ua.core.domain.managers.ByteContentManager
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.SoundManager
 import vm.words.ua.playlist.domain.managers.PinWordPlayListManager
 import vm.words.ua.playlist.domain.models.PinPlayList
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
-import vm.words.ua.words.domain.managers.SoundManager
 import vm.words.ua.words.domain.managers.UserWordManager
 import vm.words.ua.words.domain.models.PinUserWord
 import vm.words.ua.words.domain.models.WordByteContent

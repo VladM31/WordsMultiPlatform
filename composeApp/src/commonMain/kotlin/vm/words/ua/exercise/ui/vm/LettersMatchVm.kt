@@ -7,13 +7,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import vm.words.ua.core.domain.managers.ByteContentManager
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
 import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.ui.actions.LettersMatchAction
 import vm.words.ua.exercise.ui.states.LettersMatchState
-import vm.words.ua.exercise.ui.utils.runSound
-import vm.words.ua.words.domain.managers.SoundManager
+import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.ui.utils.runSound
 
 class LettersMatchVm(
     private val soundManager: SoundManager,

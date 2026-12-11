@@ -6,15 +6,15 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import vm.words.ua.core.domain.managers.ByteContentManager
-import vm.words.ua.core.domain.managers.FileStatusManager
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.net.exceptions.ApiException
 import vm.words.ua.core.net.exceptions.FileNotReadyException
 import vm.words.ua.core.net.responds.FileStatus
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.FileStatusManager
+import vm.words.ua.media.domain.managers.SoundManager
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
-import vm.words.ua.words.domain.managers.SoundManager
 import vm.words.ua.words.domain.managers.UserWordManager
 import vm.words.ua.words.domain.models.DeleteUserWord
 import vm.words.ua.words.domain.models.filters.UserWordFilter
@@ -22,7 +22,6 @@ import vm.words.ua.words.ui.actions.WordDetailsAction
 import vm.words.ua.words.ui.states.WordDetailsState
 import vm.words.ua.words.ui.states.WordImageIssue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val FAST_POLL_COUNT = 3
@@ -41,6 +40,10 @@ class WordDetailsViewModel(
     val state: StateFlow<WordDetailsState> = mutableState
 
     private var imagePollJob: Job? = null
+
+    init {
+        observePlayback()
+    }
 
     fun sent(action: WordDetailsAction) {
         when (action) {
@@ -268,21 +271,26 @@ class WordDetailsViewModel(
         if (mutableState.value.sound == null) {
             return
         }
-        mutableState.value = mutableState.value.copy(isPlayingSound = true)
+        val sound = mutableState.value.sound ?: return
         viewModelScope.launch {
             try {
-                mutableState.value.sound?.let {
-                    soundManager.playSound(it)
-                    delay(1500.milliseconds)
-                }
-
+                soundManager.playSound(sound)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                mutableState.value = mutableState.value.copy(
-                    errorMessage = ErrorMessage(e.message ?: "Error playing sound")
-                )
+                mutableState.update {
+                    it.copy(errorMessage = ErrorMessage(e.message ?: "Error playing sound"))
+                }
                 e.printStackTrace()
-            } finally {
-                mutableState.value = mutableState.value.copy(isPlayingSound = false)
+            }
+        }
+    }
+
+    /** The flag follows the real playback, so it is reset when the sound ends, not after a fixed delay. */
+    private fun observePlayback() {
+        viewModelScope.launch {
+            soundManager.isPlaying.collect { isPlaying ->
+                mutableState.update { it.copy(isPlayingSound = isPlaying) }
             }
         }
     }

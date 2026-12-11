@@ -1,7 +1,7 @@
 package vm.words.ua.words.domain.utils
 
-import vm.words.ua.core.domain.managers.ByteContentManager
-import vm.words.ua.core.domain.managers.downloadByteContentOrNull
+import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.downloadByteContentOrNull
 import vm.words.ua.words.domain.models.Word
 import vm.words.ua.words.domain.models.WordByteContent
 

@@ -6,6 +6,7 @@ import vm.words.ua.auth.di.authModules
 import vm.words.ua.core.di.coreModule
 import vm.words.ua.exercise.di.exerciseModule
 import vm.words.ua.learning.di.learningModule
+import vm.words.ua.media.di.mediaModule
 import vm.words.ua.navigation.di.navigationModule
 import vm.words.ua.pdf.di.pdfModule
 import vm.words.ua.playlist.di.playlistModule
@@ -17,6 +18,7 @@ import vm.words.ua.words.di.wordsModule
 val appModules = DI {
     import(navigationModule)
     import(coreModule)
+    import(mediaModule)
     import(newUtilsModule)
     import(authModules)
     import(subscribesModule)
