@@ -50,6 +50,7 @@ import vm.words.ua.words.ui.vms.PinUserWordsViewModel
 
 private val ScreenPadding = 16.dp
 private val ButtonShape = RoundedCornerShape(18.dp)
+private val ButtonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private const val BUTTON_HEIGHT = 52
 private const val WHEEL_SCROLL_STEP = 60f
 private val WORD_CHIP_MAX_WIDTH = 260.dp
@@ -211,19 +212,22 @@ private fun TableView(
         modifier = Modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(ScreenPadding)
     ) {
-        WordsListCard(
-            state = state,
-            onSelect = { viewModel.sent(PinUserWordsAction.SelectWord(it)) },
-            modifier = Modifier
-                .weight(WORDS_LIST_WEIGHT)
-                .fillMaxHeight()
-        )
+        val hasList = state.words.size > 1
+        if (hasList) {
+            WordsListCard(
+                state = state,
+                onSelect = { viewModel.sent(PinUserWordsAction.SelectWord(it)) },
+                modifier = Modifier
+                    .weight(WORDS_LIST_WEIGHT)
+                    .fillMaxHeight()
+            )
+        }
         WordEditor(
             state = state,
             viewModel = viewModel,
             imagePicker = imagePicker,
             soundPicker = soundPicker,
-            modifier = Modifier.weight(EDITOR_WEIGHT)
+            modifier = if (hasList) Modifier.weight(EDITOR_WEIGHT) else Modifier.weight(1f)
         )
     }
 }
@@ -235,10 +239,12 @@ private fun PhoneView(
     imagePicker: PickerResultLauncher,
     soundPicker: PickerResultLauncher
 ) {
-    WordsRow(
-        state = state,
-        onSelect = { viewModel.sent(PinUserWordsAction.SelectWord(it)) }
-    )
+    if (state.words.size > 1) {
+        WordsRow(
+            state = state,
+            onSelect = { viewModel.sent(PinUserWordsAction.SelectWord(it)) }
+        )
+    }
     WordEditor(
         state = state,
         viewModel = viewModel,
@@ -459,9 +465,10 @@ private fun ActionButtons(
             shape = ButtonShape,
             border = BorderStroke(1.5.dp, AppTheme.PrimaryColor.copy(alpha = saveBorderAlpha)),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = AppTheme.PrimaryColor),
+            contentPadding = ButtonContentPadding,
             modifier = Modifier
                 .weight(1f)
-                .height(buttonHeight)
+                .heightIn(min = buttonHeight)
         ) {
             ButtonContent(text = "Save", icon = Icons.Outlined.Save)
         }
@@ -481,9 +488,10 @@ private fun ActionButtons(
                 hoveredElevation = 0.dp,
                 focusedElevation = 0.dp
             ),
+            contentPadding = ButtonContentPadding,
             modifier = Modifier
                 .weight(1f)
-                .height(buttonHeight)
+                .heightIn(min = buttonHeight)
         ) {
             ButtonContent(text = "Pin words", icon = Icons.Outlined.PushPin)
         }
