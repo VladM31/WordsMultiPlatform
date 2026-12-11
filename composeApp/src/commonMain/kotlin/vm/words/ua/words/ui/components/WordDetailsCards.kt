@@ -165,14 +165,12 @@ fun CategoryCard(
 fun CreatedDateCard(
     date: String,
     time: String,
-    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     DateTimeCard(
         label = "Created at",
         date = date,
         time = time,
-        isCompact = isCompact,
         modifier = modifier
     )
 }
@@ -182,14 +180,12 @@ fun CreatedDateCard(
 fun LastReadDateCard(
     date: String,
     time: String,
-    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     DateTimeCard(
         label = "Last read at",
         date = date,
         time = time,
-        isCompact = isCompact,
         modifier = modifier
     )
 }
@@ -354,32 +350,19 @@ private fun DateTimeCard(
     label: String,
     date: String,
     time: String,
-    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Label above the value: side by side the label was squeezed to one letter per line in narrow cards,
+    // and a width-dependent choice is impossible here (BoxWithConstraints breaks the parent's intrinsic height).
     BorderedCard(modifier = modifier) {
-        if (isCompact) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                CardLabel(text = label)
-                DateTimeValue(date = date, time = time, horizontalAlignment = Alignment.Start)
-            }
-            return@BorderedCard
-        }
-
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            CardLabel(text = label, modifier = Modifier.weight(1f))
-            DateTimeValue(date = date, time = time, horizontalAlignment = Alignment.End)
+            CardLabel(text = label)
+            DateTimeValue(date = date, time = time, horizontalAlignment = Alignment.Start)
         }
     }
 }
