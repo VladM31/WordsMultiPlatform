@@ -1,6 +1,7 @@
 package vm.words.ua.words.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -451,10 +452,13 @@ private fun WordImage(
     image: ByteContent,
     modifier: Modifier = Modifier
 ) {
+    var isZoomed by remember { mutableStateOf(false) }
+
     Box(
         modifier = modifier
             .clip(ImageShape)
-            .background(AppTheme.PrimaryColor.copy(alpha = IMAGE_PLACEHOLDER_ALPHA)),
+            .background(AppTheme.PrimaryColor.copy(alpha = IMAGE_PLACEHOLDER_ALPHA))
+            .clickable { isZoomed = true },
         contentAlignment = Alignment.Center
     ) {
         ImageFromBytes(
@@ -464,5 +468,9 @@ private fun WordImage(
             contentScale = ContentScale.Fit,
             contentDescription = "Word image"
         )
+    }
+
+    if (isZoomed) {
+        ZoomableImageDialog(image = image, onDismiss = { isZoomed = false })
     }
 }
