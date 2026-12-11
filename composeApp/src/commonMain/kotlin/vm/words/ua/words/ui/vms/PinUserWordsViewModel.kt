@@ -135,11 +135,19 @@ class PinUserWordsViewModel(
         }
 
         viewModelScope.launch(Dispatchers.Default) {
-            val pinnedWords = state.value.words.toPinWords().runCatching {
-                userWordManager.pin(this@runCatching)
-            }.getOrElse {
-                println("PinUserWordsViewModel - handlePin: ${it.message}")
-                emptyList()
+            val pinnedWords = try {
+                userWordManager.pin(state.value.words.toPinWords())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("PinUserWordsViewModel - handlePin: ${e.message}")
+                mutableState.update {
+                    it.copy(
+                        errorMessage = ErrorMessage(e.message ?: "Failed to pin words"),
+                        isLoading = false
+                    )
+                }
+                return@launch
             }
 
             mutableState.value = state.value.copy(

@@ -157,9 +157,7 @@ class WordDetailsViewModel(
             null
         } catch (e: ApiException) {
             e.printStackTrace()
-            if (e.isNotFound) {
-                resolveMissingImage(link)
-            }
+            resolveMissingImage(link)
             null
         } catch (e: Exception) {
             e.printStackTrace()
@@ -167,11 +165,13 @@ class WordDetailsViewModel(
         }
     }
 
-    /** 404 for a validated file is not a plain absence, the status tells whether it was rejected. */
+    /** An error for a validated file is not a plain absence, the status tells whether it is waiting or rejected. */
     private suspend fun resolveMissingImage(link: String) {
-        val issue = when (requestStatus(fileNameOf(link))) {
-            FileStatus.REJECTED -> WordImageIssue.REJECTED
-            FileStatus.FAILED -> WordImageIssue.FAILED
+        val status = requestStatus(fileNameOf(link))
+        val issue = when {
+            status.isWaiting -> WordImageIssue.PENDING
+            status == FileStatus.REJECTED -> WordImageIssue.REJECTED
+            status == FileStatus.FAILED -> WordImageIssue.FAILED
             else -> null
         }
         mutableState.update { it.copy(imageIssue = issue) }

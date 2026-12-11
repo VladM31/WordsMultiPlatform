@@ -109,6 +109,7 @@ class UserWordManagerImpl(
         image: PlatformFile?,
         sound: PlatformFile?,
         audioRequest: AudioGenerationRequest? = null,
+        failOnImageError: Boolean = false,
     ): UploadResults {
         val imageFileName: String? = image?.let { img ->
             try {
@@ -119,6 +120,9 @@ class UserWordManagerImpl(
                 fileClient.uploadFile(req).fileName
             } catch (e: Throwable) {
                 println("UserWordManager: Image upload failed: ${e.message}")
+                if (failOnImageError) {
+                    throw IllegalStateException("Image upload failed (${e.message}). Try another image.", e)
+                }
                 null
             }
         }
@@ -154,7 +158,8 @@ class UserWordManagerImpl(
     private suspend fun toRequest(word: PinUserWord): PinUserWordRequest {
         val uploadResults = toUploadResults(
             image = word.image,
-            sound = word.sound
+            sound = word.sound,
+            failOnImageError = true
         )
         return PinUserWordRequest(
             customSoundFileName = uploadResults.soundFileName,
