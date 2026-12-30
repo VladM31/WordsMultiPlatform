@@ -5,15 +5,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import org.kodein.di.instance
 import vm.words.ua.di.DiContainer
-import vm.words.ua.navigation.LocalSwipeDownOverride
-import vm.words.ua.navigation.LocalSwipeLeftOverride
-import vm.words.ua.navigation.LocalSwipeRightOverride
-import vm.words.ua.navigation.LocalSwipeUpOverride
-import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.navigation.*
+
+/** A back swipe has to start in the left quarter of the screen. */
+private const val BACK_SWIPE_ZONE = 0.25f
 
 @Composable
 fun SwipeProvider(
     route: String,
+    swipeRightZone: Float = BACK_SWIPE_ZONE,
     content: @Composable () -> Unit
 ) {
     val navController: SimpleNavController by DiContainer.di.instance()
@@ -45,6 +45,7 @@ fun SwipeProvider(
             onSwipeLeft = swipeLeftOverride.value,
             onSwipeUp = swipeUpOverride.value,
             onSwipeDown = swipeDownOverride.value,
+            swipeRightZone = swipeRightZone,
             content = { content() }
         )
     }
