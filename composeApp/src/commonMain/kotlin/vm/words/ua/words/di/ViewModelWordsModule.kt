@@ -12,6 +12,7 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
             byteContentManager = instance(),
             fileStatusManager = instance(),
             soundManager = instance(),
+            hapticFeedbackManager = instance(),
             subscribeManager = instance(),
             userWordManager = instance()
         )
@@ -46,6 +47,7 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
             subscribeCacheManager = instance(),
             byteContentManager = instance(),
             soundManager = instance(),
+            hapticFeedbackManager = instance(),
             pinWordPlayListManager = instance()
         )
     }
@@ -54,7 +56,8 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
         DefaultAddWordViewModel(
             wordManager = instance(),
             subscribeCacheManager = instance(),
-            soundManager = instance()
+            soundManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 
@@ -62,7 +65,8 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
         WordEditViewModel(
             userWordManager = instance(),
             subscribeCacheManager = instance(),
-            soundManager = instance()
+            soundManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 }

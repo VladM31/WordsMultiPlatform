@@ -12,11 +12,15 @@ import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.ui.actions.LettersMatchAction
 import vm.words.ua.exercise.ui.states.LettersMatchState
 import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.media.ui.utils.runSound
 
 class LettersMatchVm(
     private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager,
     private val contentManager: ByteContentManager,
     private val exerciseStatisticalManager: ExerciseStatisticalManager
 ) : ViewModel() {
@@ -58,6 +62,7 @@ class LettersMatchVm(
         val letter = state.value.currentLetterChar()
         if (action.letter != letter) {
             val errorLetter = LettersMatchState.ErrorLetter.from(action.letter, action.id)
+            hapticFeedbackManager.perform(HapticEvent.ANSWER_WRONG)
             val grade = state.value.grade - 1
 
             mutableState.value = state.value.copy(
@@ -87,6 +92,9 @@ class LettersMatchVm(
             letters = state.value.letters - remoteLetter,
             isNext = isNext
         )
+        if (isNext) {
+            hapticFeedbackManager.perform(HapticEvent.ANSWER_RIGHT)
+        }
         playAudio()
     }
 
@@ -97,7 +105,8 @@ class LettersMatchVm(
             runSound(
                 soundLink = it.currentWord().soundLink,
                 soundManager = soundManager,
-                contentManager = contentManager
+                contentManager = contentManager,
+                category = SoundCategory.EXERCISE
             )
         }
     }
@@ -133,6 +142,7 @@ class LettersMatchVm(
     }
 
     private fun onEnd() {
+        hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
         val grades = state.value.grades + state.value.grade
 
         mutableState.value = state.value.copy(

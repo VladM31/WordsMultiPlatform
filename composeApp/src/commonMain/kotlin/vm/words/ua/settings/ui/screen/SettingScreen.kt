@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,6 +39,9 @@ fun SettingScreen(
             },
             GridButtonItem("Theme", icon = Icons.Outlined.Palette) {
                 navController.navigate(Screen.Theme)
+            },
+            GridButtonItem("Sound & Vibration", icon = Icons.Outlined.VolumeUp) {
+                navController.navigate(Screen.SoundSettings)
             },
             GridButtonItem("Policy", icon = Icons.Outlined.PrivacyTip) {
                 navController.navigate(Screen.Policy)

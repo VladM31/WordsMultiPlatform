@@ -14,8 +14,11 @@ import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.SoundCategory
 
-actual class SoundManagerImpl actual constructor() : SoundManager {
+actual class SoundManagerImpl actual constructor(
+    private val volumeOf: (SoundCategory) -> Float
+) : SoundManager {
 
     private var player: AVAudioPlayer? = null
     private var tempFilePath: String? = null
@@ -23,7 +26,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
     private val playing = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = playing.asStateFlow()
 
-    override suspend fun playSound(byteContent: ByteContent) {
+    override suspend fun playSound(byteContent: ByteContent, category: SoundCategory) {
         dispatch_async(dispatch_get_main_queue()) {
             // Guard: empty bytes -> nothing to play
             if (byteContent.bytes.isEmpty()) {
@@ -46,6 +49,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
                     playing.value = false
                 }
             }
+            p?.volume = volumeOf(category)
             p?.prepareToPlay()
             if (p?.play() == true) {
                 player = p

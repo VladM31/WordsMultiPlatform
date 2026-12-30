@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.update
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.playlist.domain.managers.PinWordPlayListManager
 import vm.words.ua.playlist.domain.models.PinPlayList
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
@@ -28,6 +31,7 @@ class PinUserWordsViewModel(
     private val subscribeCacheManager: SubscribeCacheManager,
     private val byteContentManager: ByteContentManager,
     private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager,
     private val pinWordPlayListManager: PinWordPlayListManager
 ) : ViewModel() {
 
@@ -107,6 +111,7 @@ class PinUserWordsViewModel(
     /** The play button is a toggle: a second tap while the sound is playing stops it. */
     private fun handlePlaySound() {
         val soundUri = state.value.sound ?: return
+        hapticFeedbackManager.perform(HapticEvent.UI_TAP)
 
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -117,7 +122,7 @@ class PinUserWordsViewModel(
                 val content = soundUri.readBytes()
 
                 withContext(Dispatchers.Main) {
-                    soundManager.playSound(ByteContent(content))
+                    soundManager.playSound(ByteContent(content), SoundCategory.WORD)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -163,6 +168,7 @@ class PinUserWordsViewModel(
                 return@launch
             }
 
+            hapticFeedbackManager.perform(HapticEvent.PIN_DONE)
             mutableState.value = state.value.copy(
                 showCompletionMenu = true,
                 pinnedUserWordIds = pinnedWords.map { it.id },

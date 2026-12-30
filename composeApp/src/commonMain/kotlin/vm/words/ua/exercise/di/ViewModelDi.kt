@@ -20,13 +20,15 @@ internal val exerciseViewModelModule = DI.Module("exerciseViewModel") {
         SelectingAnOptionVm(
             soundManager = instance(),
             contentManager = instance(),
-            exerciseStatisticalManager = instance()
+            exerciseStatisticalManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 
     bind<MatchWordsViewModel>() with factory {
         MatchWordsViewModel(
-            exerciseStatisticalManager = instance()
+            exerciseStatisticalManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 
@@ -34,7 +36,8 @@ internal val exerciseViewModelModule = DI.Module("exerciseViewModel") {
         LettersMatchVm(
             soundManager = instance(),
             contentManager = instance(),
-            exerciseStatisticalManager = instance()
+            exerciseStatisticalManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 
@@ -42,7 +45,8 @@ internal val exerciseViewModelModule = DI.Module("exerciseViewModel") {
         WriteByImageAndFieldVm(
             soundManager = instance(),
             contentManager = instance(),
-            exerciseStatisticalManager = instance()
+            exerciseStatisticalManager = instance(),
+            hapticFeedbackManager = instance()
         )
     }
 }

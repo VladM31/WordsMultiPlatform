@@ -5,12 +5,10 @@ import org.kodein.di.bind
 import org.kodein.di.instance
 import org.kodein.di.singleton
 import vm.words.ua.core.net.HttpClientFactory
-import vm.words.ua.media.domain.managers.ByteContentManager
-import vm.words.ua.media.domain.managers.FileStatusManager
-import vm.words.ua.media.domain.managers.SoundManager
-import vm.words.ua.media.domain.managers.impl.ByteContentManagerImpl
-import vm.words.ua.media.domain.managers.impl.FileStatusManagerImpl
-import vm.words.ua.media.domain.managers.impl.SoundManagerImpl
+import vm.words.ua.media.domain.managers.*
+import vm.words.ua.media.domain.managers.impl.*
+import vm.words.ua.media.domain.mappers.volumeOf
+import vm.words.ua.settings.domain.managers.FeedbackSettingsManager
 
 /** Images and audio: downloading the bytes, the server-side validation status and the playback. */
 val mediaModule = DI.Module("mediaModule") {
@@ -26,6 +24,18 @@ val mediaModule = DI.Module("mediaModule") {
     }
 
     bind<SoundManager>() with singleton {
-        SoundManagerImpl()
+        val feedbackSettingsManager = instance<FeedbackSettingsManager>()
+        SoundManagerImpl(volumeOf = { category -> feedbackSettingsManager.settings.value.volumeOf(category) })
+    }
+
+    bind<HapticsManager>() with singleton {
+        HapticsManagerImpl()
+    }
+
+    bind<HapticFeedbackManager>() with singleton {
+        HapticFeedbackManagerImpl(
+            hapticsManager = instance(),
+            feedbackSettingsManager = instance()
+        )
     }
 }

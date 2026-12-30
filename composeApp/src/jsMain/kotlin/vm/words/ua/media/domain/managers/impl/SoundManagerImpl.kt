@@ -6,8 +6,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.khronos.webgl.Uint8Array
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.SoundCategory
 
-actual class SoundManagerImpl actual constructor() : SoundManager {
+actual class SoundManagerImpl actual constructor(
+    private val volumeOf: (SoundCategory) -> Float
+) : SoundManager {
 
     private var audioElement: dynamic = null
     private var currentUrl: String? = null
@@ -15,7 +18,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
     private val playing = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = playing.asStateFlow()
 
-    override suspend fun playSound(byteContent: ByteContent) {
+    override suspend fun playSound(byteContent: ByteContent, category: SoundCategory) {
         stopSound()
         try {
             // Create Uint8Array from ByteArray
@@ -31,6 +34,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
 
             val audio: dynamic = js("new Audio()")
             audio.src = url
+            audio.volume = volumeOf(category)
             audioElement = audio
 
             try {

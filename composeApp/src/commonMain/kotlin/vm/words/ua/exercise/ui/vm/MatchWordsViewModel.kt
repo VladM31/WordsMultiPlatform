@@ -12,9 +12,12 @@ import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.domain.models.data.MatchWordsBox
 import vm.words.ua.exercise.ui.actions.MatchWordsAction
 import vm.words.ua.exercise.ui.states.MatchWordsState
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
 
 class MatchWordsViewModel(
-    private val exerciseStatisticalManager: ExerciseStatisticalManager
+    private val exerciseStatisticalManager: ExerciseStatisticalManager,
+    private val hapticFeedbackManager: HapticFeedbackManager
 ) : ViewModel() {
     private var positionKeeper = 0
     private val mutableState = MutableStateFlow(MatchWordsState())
@@ -53,6 +56,7 @@ class MatchWordsViewModel(
             translateWords[newState.translate.index] = translateWords[newState.translate.index].copy(position = position)
 
             val isEnd = position == newState.words.size - 1
+            hapticFeedbackManager.perform(if (isEnd) HapticEvent.EXERCISE_DONE else HapticEvent.ANSWER_RIGHT)
             val grade = (3 - newState.attempts).coerceAtLeast(0)
 
             val completedWord = newState.toWordCompleted()
@@ -72,6 +76,7 @@ class MatchWordsViewModel(
             return
         }
 
+        hapticFeedbackManager.perform(HapticEvent.ANSWER_WRONG)
         viewModelScope.launch(Dispatchers.Main.immediate) {
             originalWords[newState.original.index] = originalWords[newState.original.index].copy(isMistake = true)
             translateWords[newState.translate.index] = translateWords[newState.translate.index].copy(isMistake = true)

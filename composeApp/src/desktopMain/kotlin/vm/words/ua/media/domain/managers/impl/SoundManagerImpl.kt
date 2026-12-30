@@ -5,10 +5,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import java.io.ByteArrayInputStream
 import javax.sound.sampled.*
+import kotlin.math.log10
 
-actual class SoundManagerImpl actual constructor() : SoundManager {
+actual class SoundManagerImpl actual constructor(
+    private val volumeOf: (SoundCategory) -> Float
+) : SoundManager {
 
     private var sourceDataLine: SourceDataLine? = null
     private var audioThread: Thread? = null
@@ -18,7 +22,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
     private val playing = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = playing.asStateFlow()
 
-    override suspend fun playSound(byteContent: ByteContent) {
+    override suspend fun playSound(byteContent: ByteContent, category: SoundCategory) {
         stopSound()
 
         try {
@@ -41,7 +45,7 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
                 AudioSystem.getAudioInputStream(decodedFormat, rawStream)
             } else rawStream
 
-            playPcmStream(pcmStream, decodedFormat)
+            playPcmStream(pcmStream, decodedFormat, volumeOf(category))
         } catch (e: UnsupportedAudioFileException) {
             e.printStackTrace()
             // Формат не распознан — ничего не играем, чтобы не было шума
@@ -50,10 +54,11 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
         }
     }
 
-    private fun playPcmStream(stream: AudioInputStream, format: AudioFormat) {
+    private fun playPcmStream(stream: AudioInputStream, format: AudioFormat, volume: Float) {
         val info = DataLine.Info(SourceDataLine::class.java, format)
         val line = AudioSystem.getLine(info) as SourceDataLine
         line.open(format)
+        applyVolume(line, volume)
         line.start()
 
         sourceDataLine = line
@@ -105,6 +110,16 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
 
         audioThread?.start()
         // Ждать в suspend не будем — пусть играет асинхронно; управление вернётся сразу
+    }
+
+    /** Not every mixer has a gain control; without it the sound just plays at the full volume. */
+    private fun applyVolume(line: SourceDataLine, volume: Float) {
+        if (!line.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            return
+        }
+        val gain = line.getControl(FloatControl.Type.MASTER_GAIN) as FloatControl
+        val decibels = if (volume <= 0f) gain.minimum else 20f * log10(volume)
+        gain.value = decibels.coerceIn(gain.minimum, gain.maximum)
     }
 
     override suspend fun stopSound() {

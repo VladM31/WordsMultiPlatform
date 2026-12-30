@@ -12,11 +12,15 @@ import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.ui.actions.WriteByImageAndFieldAction
 import vm.words.ua.exercise.ui.states.WriteByImageAndFieldState
 import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.media.ui.utils.runSound
 
 class WriteByImageAndFieldVm(
     private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager,
     private val contentManager: ByteContentManager,
     private val exerciseStatisticalManager: ExerciseStatisticalManager
 ) : ViewModel() {
@@ -96,6 +100,7 @@ class WriteByImageAndFieldVm(
         val isNotConfirm = original != inputWord
 
         if (isNotConfirm) {
+            hapticFeedbackManager.perform(HapticEvent.ANSWER_WRONG)
             mutableState.value = mutableState.value.copy(
                 isConfirm = false,
                 isEditEnable = false,
@@ -122,6 +127,7 @@ class WriteByImageAndFieldVm(
             attempts = 0,
             grades = state.value.grades + grade
         )
+        hapticFeedbackManager.perform(HapticEvent.ANSWER_RIGHT)
         playAudio()
     }
 
@@ -132,7 +138,8 @@ class WriteByImageAndFieldVm(
             runSound(
                 soundLink = it.currentWord().soundLink,
                 soundManager = soundManager,
-                contentManager = contentManager
+                contentManager = contentManager,
+                category = SoundCategory.EXERCISE
             )
         }
     }
@@ -140,6 +147,7 @@ class WriteByImageAndFieldVm(
     private fun handleNextWord() {
         val nextIndex = state.value.wordIndex + 1
         if (nextIndex >= state.value.words.size) {
+            hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
             mutableState.value = state.value.copy(isEnd = true)
             return
         }

@@ -13,7 +13,10 @@ import vm.words.ua.core.net.responds.FileStatus
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.media.domain.managers.ByteContentManager
 import vm.words.ua.media.domain.managers.FileStatusManager
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
 import vm.words.ua.words.domain.managers.UserWordManager
 import vm.words.ua.words.domain.models.DeleteUserWord
@@ -32,6 +35,7 @@ class WordDetailsViewModel(
     private val byteContentManager: ByteContentManager,
     private val fileStatusManager: FileStatusManager,
     private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager,
     private val userWordManager: UserWordManager,
     private val subscribeManager: SubscribeCacheManager
 ) : ViewModel() {
@@ -272,6 +276,7 @@ class WordDetailsViewModel(
             return
         }
         val sound = mutableState.value.sound ?: return
+        hapticFeedbackManager.perform(HapticEvent.UI_TAP)
         viewModelScope.launch {
             try {
                 // The play button is a toggle: a second tap while the sound is playing stops it
@@ -279,7 +284,7 @@ class WordDetailsViewModel(
                     soundManager.stopSound()
                     return@launch
                 }
-                soundManager.playSound(sound)
+                soundManager.playSound(sound, SoundCategory.WORD)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

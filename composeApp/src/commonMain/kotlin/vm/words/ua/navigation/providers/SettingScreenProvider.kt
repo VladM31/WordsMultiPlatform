@@ -6,6 +6,7 @@ import vm.words.ua.navigation.ScreenProvider
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.settings.ui.screen.ProfileScreen
 import vm.words.ua.settings.ui.screen.SettingScreen
+import vm.words.ua.settings.ui.screen.SoundSettingsScreen
 import vm.words.ua.settings.ui.screen.ThemeScreen
 
 class SettingScreenProvider : ScreenProvider {
@@ -25,6 +26,10 @@ class SettingScreenProvider : ScreenProvider {
 
             Screen.Theme.route -> {
                 ThemeScreen(navController = navController)
+            }
+
+            Screen.SoundSettings.route -> {
+                SoundSettingsScreen(navController = navController)
             }
 
             else -> {

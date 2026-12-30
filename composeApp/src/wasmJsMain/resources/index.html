@@ -10,6 +10,30 @@
         window.__APP_VERSION__ = "20261212_001";
     </script>
 
+    <!-- Diagnostics: shows startup errors on screen, because mobile browsers have no console. Remove when fixed. -->
+    <script>
+        (function () {
+            const box = document.createElement('pre');
+            box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:50%;overflow:auto;margin:0;' +
+                'padding:8px;background:#400;color:#fff;font:11px monospace;white-space:pre-wrap;z-index:2147483647;display:none';
+
+            function show(text) {
+                box.textContent += text + '\n';
+                box.style.display = 'block';
+                if (!box.parentNode) (document.body || document.documentElement).appendChild(box);
+            }
+
+            window.addEventListener('error', function (e) {
+                show('error: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || ''));
+            });
+            window.addEventListener('unhandledrejection', function (e) {
+                const r = e.reason;
+                show('rejection: ' + (r && r.stack ? r.stack : r));
+            });
+            show('ua: ' + navigator.userAgent);
+        })();
+    </script>
+
     <!-- Preconnect for Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

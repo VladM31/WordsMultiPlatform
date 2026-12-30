@@ -12,7 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.subscribes.domain.managers.SubscribeCacheManager
 import vm.words.ua.utils.validation.schemes.length
 import vm.words.ua.utils.validation.schemes.notBlank
@@ -25,7 +28,8 @@ import vm.words.ua.words.ui.validations.defaultAddWordValidator
 class DefaultAddWordViewModel(
     private val wordManager: UserWordManager,
     private val subscribeCacheManager: SubscribeCacheManager,
-    private val soundManager: SoundManager
+    private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(DefaultAddWordState())
@@ -86,6 +90,7 @@ class DefaultAddWordViewModel(
 
     private fun handlePlaySound() {
         val soundUri = state.value.sound ?: return
+        hapticFeedbackManager.perform(HapticEvent.UI_TAP)
 
         viewModelScope.launch(Dispatchers.Default) {
             try {
@@ -97,7 +102,7 @@ class DefaultAddWordViewModel(
                 val content = soundUri.readBytes()
 
                 withContext(Dispatchers.Main) {
-                    soundManager.playSound(ByteContent(content))
+                    soundManager.playSound(ByteContent(content), SoundCategory.WORD)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -13,11 +13,15 @@ import vm.words.ua.exercise.ui.actions.SelectingAnOptionAction
 import vm.words.ua.exercise.ui.states.SelectingAnOptionState
 import vm.words.ua.exercise.ui.utils.toOptionText
 import vm.words.ua.media.domain.managers.ByteContentManager
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
+import vm.words.ua.media.domain.models.enums.SoundCategory
 import vm.words.ua.media.ui.utils.runSound
 
 class SelectingAnOptionVm(
     private val soundManager: SoundManager,
+    private val hapticFeedbackManager: HapticFeedbackManager,
     private val contentManager: ByteContentManager,
     private val exerciseStatisticalManager: ExerciseStatisticalManager
 ) : ViewModel() {
@@ -37,6 +41,7 @@ class SelectingAnOptionVm(
     private fun handleChooseWord(action: SelectingAnOptionAction.ChooseWord) {
         val word = state.value.let { it.words[it.wordIndex] }
         val isCorrect = calculateIsCorrect(word, action)
+        hapticFeedbackManager.perform(if (isCorrect) HapticEvent.ANSWER_RIGHT else HapticEvent.ANSWER_WRONG)
 
         runSound(isNeedSound = { it.isSoundAfterAnswer })
 
@@ -61,6 +66,9 @@ class SelectingAnOptionVm(
     private fun handleNext() {
         val newIndex = state.value.wordIndex + 1
         val isEnd = newIndex == state.value.words.size
+        if (isEnd) {
+            hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
+        }
 
         val wordsToChoose = if (isEnd) emptyList() else getChoiceWords(newIndex, state.value.words)
 
@@ -81,7 +89,8 @@ class SelectingAnOptionVm(
             runSound(
                 soundLink = it.currentWord().soundLink,
                 soundManager = soundManager,
-                contentManager = contentManager
+                contentManager = contentManager,
+                category = SoundCategory.EXERCISE
             )
         }
     }

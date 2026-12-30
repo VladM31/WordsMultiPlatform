@@ -8,11 +8,13 @@ import kotlinx.coroutines.withContext
 import vm.words.ua.media.domain.managers.ByteContentManager
 import vm.words.ua.media.domain.managers.SoundManager
 import vm.words.ua.media.domain.managers.downloadByteContentOrNull
+import vm.words.ua.media.domain.models.enums.SoundCategory
 
 fun ViewModel.runSound(
     soundLink: String?,
     soundManager: SoundManager,
-    contentManager: ByteContentManager
+    contentManager: ByteContentManager,
+    category: SoundCategory
 ) {
     if (soundLink.isNullOrBlank()){
         return
@@ -20,7 +22,7 @@ fun ViewModel.runSound(
     viewModelScope.launch(Dispatchers.Default) {
         val content = contentManager.downloadByteContentOrNull(soundLink) ?: return@launch
         withContext(Dispatchers.Main) {
-            soundManager.playSound(content)
+            soundManager.playSound(content, category)
         }
     }
 }

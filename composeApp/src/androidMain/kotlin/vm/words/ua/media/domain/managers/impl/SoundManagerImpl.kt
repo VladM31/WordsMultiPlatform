@@ -8,8 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.media.domain.managers.SoundManager
+import vm.words.ua.media.domain.models.enums.SoundCategory
 
-actual class SoundManagerImpl actual constructor() : SoundManager {
+actual class SoundManagerImpl actual constructor(
+    private val volumeOf: (SoundCategory) -> Float
+) : SoundManager {
 
     private var mediaPlayer: MediaPlayer? = null
     private var dataSource: ByteArrayMediaDataSource? = null
@@ -17,12 +20,13 @@ actual class SoundManagerImpl actual constructor() : SoundManager {
     private val playing = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = playing.asStateFlow()
 
-    override suspend fun playSound(byteContent: ByteContent) {
+    override suspend fun playSound(byteContent: ByteContent, category: SoundCategory) {
         stopSound()
 
         try {
             val mp = MediaPlayer()
             mediaPlayer = mp
+            volumeOf(category).let { volume -> mp.setVolume(volume, volume) }
 
             mp.setAudioAttributes(
                 AudioAttributes.Builder()

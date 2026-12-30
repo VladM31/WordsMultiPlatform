@@ -17,6 +17,9 @@ import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberScaleFactor
+import vm.words.ua.di.rememberInstance
+import vm.words.ua.media.domain.managers.HapticFeedbackManager
+import vm.words.ua.media.domain.models.enums.HapticEvent
 
 @Composable
 fun ErrorMessageBox(
@@ -62,6 +65,8 @@ private fun ErrorMessageAlertDialog(
     onDismiss: (() -> Unit)? = null
 ) {
     var visible by remember(message.id) { mutableStateOf(true) }
+    val hapticFeedbackManager = rememberInstance<HapticFeedbackManager>()
+    LaunchedEffect(message.id) { hapticFeedbackManager.perform(HapticEvent.UI_ERROR) }
     val scale = rememberScaleFactor()
 
     val fontSize = remember {
