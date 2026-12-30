@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import vm.words.ua.core.ui.AppColors
@@ -27,7 +28,9 @@ import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.playlist.domain.models.bundles.PlayListDetailsBundle
 import vm.words.ua.playlist.ui.actions.PlayListAction
 import vm.words.ua.playlist.ui.actions.PlayListDetailsAction
+import vm.words.ua.playlist.ui.components.OfflineNotice
 import vm.words.ua.playlist.ui.vms.PlayListDetailsViewModel
+import vm.words.ua.utils.net.hasInternet
 import vm.words.ua.words.ui.bundles.WordDetailsBundle
 import vm.words.ua.words.ui.components.WordItem
 
@@ -53,6 +56,16 @@ fun PlayListDetailsScreen(
     LaunchedEffect(playListId) {
         // Only fetch if we don't have this playlist loaded yet
         if (state.id != playListId) {
+            viewModel.sent(PlayListDetailsAction.Fetch(playListId))
+        }
+    }
+
+    val isOnline = hasInternet()
+    val isReadOnly = !isOnline || state.savedAt != null
+
+    // The network is back: replace the copy with the fresh playlist
+    LaunchedEffect(isOnline) {
+        if (isOnline && (state.savedAt != null || state.isMissing)) {
             viewModel.sent(PlayListDetailsAction.Fetch(playListId))
         }
     }
@@ -83,30 +96,46 @@ fun PlayListDetailsScreen(
                 showAdditionalButton = false
             )
 
-            // Popup menu positioned at top right
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(end = 10.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
+            if (!isReadOnly) {
+                // Popup menu positioned at top right
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(end = 10.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
 
-                PopupMenuButton(
-                    items = listOf(
-                        PopupMenuItem(
-                            text = "Edit",
-                            icon = Icons.Filled.Edit,
-                            onClick = { showEditDialog = true }
-                        ),
-                        PopupMenuItem(
-                            text = "Delete",
-                            icon = Icons.Filled.Delete,
-                            onClick = { viewModel.sent(PlayListDetailsAction.Delete) }
+                    PopupMenuButton(
+                        items = listOf(
+                            PopupMenuItem(
+                                text = "Edit",
+                                icon = Icons.Filled.Edit,
+                                onClick = { showEditDialog = true }
+                            ),
+                            PopupMenuItem(
+                                text = "Delete",
+                                icon = Icons.Filled.Delete,
+                                onClick = { viewModel.sent(PlayListDetailsAction.Delete) }
+                            )
                         )
                     )
-                )
+                }
             }
+        }
+
+        if (isReadOnly) {
+            OfflineNotice(savedAt = state.savedAt)
+        }
+
+        if (state.isMissing) {
+            Text(
+                text = if (isOnline) "Playlist not found" else "This playlist is not saved on this device",
+                color = AppTheme.SecondaryText,
+                fontSize = rememberFontSize(),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(16.dp)
+            )
         }
 
         Column(
@@ -144,7 +173,8 @@ fun PlayListDetailsScreen(
                                 Screen.WordDetails,
                                 WordDetailsBundle(
                                     userWord = pinnedWord.userWord,
-                                    word = pinnedWord.userWord.word
+                                    word = pinnedWord.userWord.word,
+                                    isReadOnly = isReadOnly
                                 )
                             )
                         }
@@ -157,6 +187,7 @@ fun PlayListDetailsScreen(
         BottomControlPanel(
             selectedWordsCount = state.selectedWords.size,
             totalWordsCount = state.words.size,
+            isReadOnly = isReadOnly,
             onUnselect = { viewModel.sent(PlayListDetailsAction.UnSelect) },
             onUnpin = { viewModel.sent(PlayListDetailsAction.UnPin) },
             onPlay = {
@@ -241,12 +272,16 @@ private fun EditPlayListDialog(
 private fun BottomControlPanel(
     selectedWordsCount: Int,
     totalWordsCount: Int,
+    isReadOnly: Boolean,
     onUnselect: () -> Unit,
     onUnpin: () -> Unit,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasSelected = selectedWordsCount > 0
+    // Both need the server: unpinning changes the playlist, the training saves its results there
+    val canUnpin = hasSelected && !isReadOnly
+    val canPlay = totalWordsCount > 0 && !isReadOnly
     val iconSize = rememberIconSize()
 
     Surface(
@@ -277,13 +312,13 @@ private fun BottomControlPanel(
                     // Unpin button
                     IconButton(
                         onClick = onUnpin,
-                        enabled = selectedWordsCount > 0,
+                        enabled = canUnpin,
                         modifier = Modifier.size(iconSize)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Delete,
                             contentDescription = "Unpin selected words",
-                            tint = if (selectedWordsCount > 0) AppColors.primaryRed else Color.Gray,
+                            tint = if (canUnpin) AppColors.primaryRed else Color.Gray,
                             modifier = Modifier.size(iconSize)
                         )
                     }
@@ -315,13 +350,13 @@ private fun BottomControlPanel(
                 // Right side: Play button
                 IconButton(
                     onClick = onPlay,
-                    enabled = totalWordsCount > 0,
+                    enabled = canPlay,
                     modifier = Modifier.size(iconSize)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = "Start training",
-                        tint = if (totalWordsCount > 0) AppColors.primaryColor else Color.Gray,
+                        tint = if (canPlay) AppColors.primaryColor else Color.Gray,
                         modifier = Modifier.size(iconSize)
                     )
                 }

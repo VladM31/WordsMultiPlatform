@@ -13,7 +13,9 @@ data class PlayList(
     val tags: Set<String>?,
     val cefrs: Set<CEFR>?,
     val language: Language?,
-    val translateLanguage: Language?
+    val translateLanguage: Language?,
+    /** Set when this is the copy from the device, the moment it came from the server. */
+    val savedAt: Instant? = null
 ){
     data class PinnedWord(
         val learningGrade: Long,

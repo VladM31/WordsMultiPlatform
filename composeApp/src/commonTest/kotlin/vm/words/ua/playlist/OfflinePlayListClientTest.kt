@@ -1,5 +1,7 @@
 package vm.words.ua.playlist
 
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import vm.words.ua.core.net.exceptions.ApiException
@@ -73,6 +75,17 @@ class OfflinePlayListClientTest {
         server.failure = IllegalStateException("no network")
 
         assertEquals(listOf("a"), client.findBy("token", PlayListFilter(ids = listOf("a"))).content.map { it.id })
+    }
+
+    @Test
+    fun marksOnlyTheCopyWithItsDate() = runTest {
+        val client = client()
+        val filter = PlayListFilter(ids = listOf("a"))
+
+        assertNull(client.findBy("token", filter).content.single().savedAt)
+        server.failure = IllegalStateException("no network")
+
+        assertNotNull(client.findBy("token", filter).content.single().savedAt)
     }
 
     @Test

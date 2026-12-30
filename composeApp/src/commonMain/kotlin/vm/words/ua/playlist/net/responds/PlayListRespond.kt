@@ -2,6 +2,7 @@ package vm.words.ua.playlist.net.responds
 
 import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.words.domain.models.enums.WordType
@@ -18,7 +19,10 @@ data class PlayListRespond(
     val cefrs: Set<CEFR>?,
     val language: Language?,
     val translateLanguage: Language?,
-    val pinnedAt: Instant?
+    val pinnedAt: Instant?,
+    /** When the copy on the device came from the server; null for an answer of the server itself. */
+    @Transient
+    val savedAt: Instant? = null,
 ) {
     @Serializable
     data class PinnedWordResponse(

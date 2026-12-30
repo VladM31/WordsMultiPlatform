@@ -37,6 +37,7 @@ import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.navigation.rememberParamOrThrow
 import vm.words.ua.words.domain.models.UserWord
+import vm.words.ua.utils.net.hasInternet
 import vm.words.ua.words.domain.models.Word
 import vm.words.ua.words.ui.actions.UserWordsAction
 import vm.words.ua.words.ui.actions.WordDetailsAction
@@ -69,6 +70,8 @@ fun WordDetailsScreen(
 
     val viewModel = rememberInstance<WordDetailsViewModel>()
     val state by viewModel.state.collectAsState()
+
+    val isReadOnly = !hasInternet() || bundle.isReadOnly
 
     LaunchedEffect(state.isDeleted) {
         if (state.isDeleted) {
@@ -111,7 +114,7 @@ fun WordDetailsScreen(
             .background(AppTheme.PrimaryBack)
     ) {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            TopBar(state, navController, viewModel)
+            TopBar(state, isReadOnly, navController, viewModel)
 
             if (state.isLoading) {
                 LoadingContent()
@@ -176,6 +179,7 @@ private fun Content(
 @Composable
 private fun TopBar(
     state: WordDetailsState,
+    isReadOnly: Boolean,
     navController: SimpleNavController,
     viewModel: WordDetailsViewModel
 ) {
@@ -199,6 +203,7 @@ private fun TopBar(
         )
 
         val userWord = state.userWord ?: return@Box
+        if (isReadOnly) return@Box
 
         Box(
             modifier = Modifier

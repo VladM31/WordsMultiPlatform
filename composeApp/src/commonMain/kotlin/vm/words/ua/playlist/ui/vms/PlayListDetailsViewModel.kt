@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vm.words.ua.playlist.domain.managers.PinWordPlayListManager
 import vm.words.ua.playlist.domain.managers.PlayListManager
@@ -118,11 +119,20 @@ class PlayListDetailsViewModel(
             try {
                 val list = playListManager.findBy(PlayListFilter(ids = listOf(id)))
 
-                list.content.firstOrNull()?.let {
-                    mutableState.value = mutableState.value.copy(
-                        name = it.name,
-                        words = it.words,
-                        id = it.id
+                val found = list.content.firstOrNull()
+                if (found == null) {
+                    mutableState.update {
+                        it.copy(id = "", name = "", words = emptyList(), savedAt = null, isMissing = true)
+                    }
+                    return@launch
+                }
+                mutableState.update {
+                    it.copy(
+                        name = found.name,
+                        words = found.words,
+                        id = found.id,
+                        savedAt = found.savedAt,
+                        isMissing = false
                     )
                 }
             } catch (e: Exception) {

@@ -184,7 +184,8 @@ class PlayListManagerImpl(
             language = language,
             translateLanguage = translateLanguage,
             pinnedAt = pinnedAt,
-            lastReadDate = lastReadDate
+            lastReadDate = lastReadDate,
+            savedAt = savedAt
         )
     }
 
@@ -197,7 +198,8 @@ class PlayListManagerImpl(
             tags = tags,
             cefrs = cefrs,
             language = language,
-            translateLanguage = translateLanguage
+            translateLanguage = translateLanguage,
+            savedAt = savedAt
         )
     }
 

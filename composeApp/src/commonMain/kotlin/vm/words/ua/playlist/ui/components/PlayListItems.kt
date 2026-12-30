@@ -42,6 +42,7 @@ import vm.words.ua.playlist.ui.states.PlayListState
 fun ColumnScope.PlayListItems(
     state: PlayListState,
     listState: LazyListState,
+    isReadOnly: Boolean = false,
     onPlayListClick: (String) -> Unit = {},
     onPin: (String) -> Unit = {},
     onUnPin: (String) -> Unit = {}
@@ -53,7 +54,7 @@ fun ColumnScope.PlayListItems(
 
     if (isEmpty && !isLoading) {
         Text(
-            text = "No playlists found",
+            text = if (isReadOnly) "No playlists saved on this device" else "No playlists found",
             modifier = Modifier.align(Alignment.CenterHorizontally),
             fontSize = rememberFontSize(),
             color = AppTheme.SecondaryText
@@ -101,7 +102,7 @@ fun ColumnScope.PlayListItems(
                             playList = item,
                             onClick = onPlayListClick,
                             isPinned = true,
-                            pinEnabled = state.canUsePin,
+                            pinEnabled = state.canUsePin && !isReadOnly,
                             onPinClick = onUnPin
                         )
                     }
@@ -125,7 +126,7 @@ fun ColumnScope.PlayListItems(
                         playList = item,
                         onClick = onPlayListClick,
                         isPinned = false,
-                        pinEnabled = state.canUsePin,
+                        pinEnabled = state.canUsePin && !isReadOnly,
                         onPinClick = onPin
                     )
                 }

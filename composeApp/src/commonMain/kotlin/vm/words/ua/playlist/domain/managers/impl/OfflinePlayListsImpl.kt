@@ -82,10 +82,11 @@ class OfflinePlayListsImpl(
         if (ids != null) {
             found.forEach { store.save(it.copy(openedAt = now())) }
         }
-        found.map { it.details }
+        found.map { it.details.copy(savedAt = Instant.fromEpochMilliseconds(it.syncedAt)) }
     }
 
-    override suspend fun findSummaries(): List<PlayListCountRespond> = store.findAll().map { it.summary }
+    override suspend fun findSummaries(): List<PlayListCountRespond> =
+        store.findAll().map { it.summary.copy(savedAt = Instant.fromEpochMilliseconds(it.syncedAt)) }
 
     override suspend fun refresh(summaries: List<PlayListCountRespond>): Unit = mutex.withLock {
         val saved = store.findAll().associateBy { it.id }

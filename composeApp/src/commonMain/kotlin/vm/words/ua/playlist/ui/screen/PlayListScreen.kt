@@ -20,10 +20,12 @@ import vm.words.ua.playlist.domain.models.filters.PlayListCountFilter
 import vm.words.ua.playlist.ui.actions.PlayListAction
 import vm.words.ua.playlist.ui.actions.PlayListFilterAction
 import vm.words.ua.playlist.ui.components.CreatePlayListDialog
+import vm.words.ua.playlist.ui.components.OfflineNotice
 import vm.words.ua.playlist.ui.components.PlayListFilterSidePanel
 import vm.words.ua.playlist.ui.components.PlayListItems
 import vm.words.ua.playlist.ui.vms.PlayListFilterViewModel
 import vm.words.ua.playlist.ui.vms.PlayListViewModel
+import vm.words.ua.utils.net.hasInternet
 
 @Composable
 fun PlayListScreen(
@@ -70,6 +72,18 @@ fun PlayListScreen(
         }
     }
 
+    val isOnline = hasInternet()
+    val isReadOnly = !isOnline || state.savedAt != null
+
+    // Reload on a change of the network: without it only the saved playlists stay, with it the server answers
+    LaunchedEffect(isOnline) {
+        val isCopyOutdated = isOnline && state.savedAt != null
+        val isServerListShownOffline = !isOnline && state.savedAt == null && state.hasPlayLists
+        if (isCopyOutdated || isServerListShownOffline) {
+            viewModel.sent(PlayListAction.ReFetch)
+        }
+    }
+
     NavScaffold(
         currentRoute = Screen.PlayList,
         onNavigate = { route -> navController.navigateAndClear(route) },
@@ -77,7 +91,8 @@ fun PlayListScreen(
     ) {
         AppToolBar(
             title = "Your Playlists",
-            showBackButton = true,
+            // The "back" button of this screen creates a playlist, which needs the server
+            showBackButton = !isReadOnly,
             onBackClick = { showCreateDialog = true },
             onRightSwipe = null,
             backButtonVector = Icons.Outlined.Add,
@@ -92,6 +107,10 @@ fun PlayListScreen(
             additionalButtonVector = Icons.Outlined.Search,
 
         )
+
+        if (isReadOnly) {
+            OfflineNotice(savedAt = state.savedAt)
+        }
 
         if (showCreateDialog) {
             CreatePlayListDialog(
@@ -123,6 +142,7 @@ fun PlayListScreen(
                 PlayListItems(
                     state = state,
                     listState = listState,
+                    isReadOnly = isReadOnly,
                     onPlayListClick = { playListId ->
                         navController.navigate(Screen.PlayListDetails, PlayListDetailsBundle(playListId))
                     },

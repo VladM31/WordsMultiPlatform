@@ -14,5 +14,7 @@ data class PlayListCount(
     override val language: Language?,
     override val translateLanguage: Language?,
     override val pinnedAt: Instant?,
-    override val lastReadDate: Instant?
+    override val lastReadDate: Instant?,
+    /** Set when this is the copy from the device, the moment it came from the server. */
+    val savedAt: Instant? = null
 ) : PlayListCountable

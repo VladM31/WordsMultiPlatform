@@ -8,6 +8,7 @@ import org.kodein.di.instance
 import vm.words.ua.core.analytics.Analytics
 import vm.words.ua.core.platform.AppPlatform
 import vm.words.ua.core.platform.currentPlatform
+import vm.words.ua.core.platform.isWeb
 import vm.words.ua.core.ui.animation.NavTransition
 import vm.words.ua.core.ui.components.SwipeProvider
 import vm.words.ua.core.ui.screen.LoaderScreen
@@ -24,6 +25,12 @@ private val noInternetSupportRoutes = setOf(
     Screen.PlayListFilter,
     Screen.Theme,
     Screen.OfflineSettings
+).map { it.route }
+
+/** Work without network from the copies on the device, which the web does not keep. */
+private val savedDataRoutes = setOf(
+    Screen.PlayListDetails,
+    Screen.WordDetails
 ).map { it.route }
 
 private val noHomeBtmSupportRoutes = setOf(
@@ -62,7 +69,10 @@ fun AppNavGraph() {
         analytics.setCurrentScreen(route)
     }
 
-    if (isOnline.not() && (noInternetSupportRoutes.contains(route).not() || platform == AppPlatform.JS)) {
+    val isAvailableOffline = noInternetSupportRoutes.contains(route) ||
+        platform.isWeb.not() && savedDataRoutes.contains(route)
+
+    if (isOnline.not() && (isAvailableOffline.not() || platform == AppPlatform.JS)) {
         NoInternetBanner(
             navController = navController,
             showHomeBtn = showHomeBtn
