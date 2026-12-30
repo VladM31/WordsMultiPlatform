@@ -182,8 +182,8 @@ private fun UserWordFilterState.toFilter(): UserWordFilter {
         original = this.original,
         translate = this.translate,
 
-        languages = listOfNotNull(this.lang),
-        translateLanguages = listOfNotNull(this.translateLang),
+        languages = this.lang?.let { listOf(it) },
+        translateLanguages = this.translateLang?.let { listOf(it) },
         categories = this.categories,
         cefrs = this.cefrs,
         sortField = this.sortBy,

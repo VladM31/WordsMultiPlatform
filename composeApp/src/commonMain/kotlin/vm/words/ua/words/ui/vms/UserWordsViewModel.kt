@@ -79,7 +79,6 @@ class UserWordsViewModel(
 
         mutableState.value = mutableState.value.copy(
             filter = action.filter,
-            selectedWords = emptyMap(),
             page = 0,
             isLoading = false,
             hasMore = true,
