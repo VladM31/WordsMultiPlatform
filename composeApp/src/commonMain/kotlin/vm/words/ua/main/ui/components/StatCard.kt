@@ -14,12 +14,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
 import vm.words.ua.core.utils.rememberLabelFontSize
+
+/** Sizes of a stat card, chosen once by the `compact` flag. */
+internal data class StatCardSpec(
+    val padding: Dp,
+    val gap: Dp,
+    val iconBoxScale: Float,
+    val iconScale: Float,
+    val valueScale: Float,
+    val labelScale: Float,
+    val letterSpacing: TextUnit,
+)
+
+private val CompactSpec = StatCardSpec(8.dp, 8.dp, 0.95f, 0.55f, 0.85f, 0.65f, 0.5.sp)
+private val RegularSpec = StatCardSpec(12.dp, 10.dp, 1.6f, 1f, 1.2f, 0.75f, 1.sp)
+
+internal fun statCardSpec(compact: Boolean): StatCardSpec {
+    if (compact) {
+        return CompactSpec
+    }
+    return RegularSpec
+}
 
 @Composable
 fun StatCard(
@@ -30,6 +53,7 @@ fun StatCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
+    val spec = statCardSpec(compact)
     Surface(
         modifier = modifier,
         shape = CardShape,
@@ -37,12 +61,12 @@ fun StatCard(
         border = BorderStroke(1.dp, AppTheme.PrimaryColor.copy(alpha = 0.2f))
     ) {
         Row(
-            modifier = Modifier.padding(if (compact) 8.dp else 12.dp),
+            modifier = Modifier.padding(spec.padding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(rememberIconSize() * (if (compact) 0.95f else 1.6f))
+                    .size(rememberIconSize() * spec.iconBoxScale)
                     .clip(RoundedCornerShape(10.dp))
                     .background(iconTint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
@@ -51,15 +75,15 @@ fun StatCard(
                     icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(rememberIconSize() * (if (compact) 0.55f else 1f))
+                    modifier = Modifier.size(rememberIconSize() * spec.iconScale)
                 )
             }
-            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+            Spacer(Modifier.width(spec.gap))
             Column {
                 Text(
                     text = value,
                     color = AppTheme.PrimaryText,
-                    fontSize = rememberFontSize() * (if (compact) 0.85f else 1.2f),
+                    fontSize = rememberFontSize() * spec.valueScale,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false
@@ -67,8 +91,8 @@ fun StatCard(
                 Text(
                     text = label.uppercase(),
                     color = AppTheme.SecondaryText,
-                    fontSize = rememberLabelFontSize() * (if (compact) 0.65f else 0.75f),
-                    letterSpacing = if (compact) 0.5.sp else 1.sp,
+                    fontSize = rememberLabelFontSize() * spec.labelScale,
+                    letterSpacing = spec.letterSpacing,
                     maxLines = 2
                 )
             }

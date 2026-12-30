@@ -12,7 +12,14 @@ import vm.words.ua.core.ui.components.GridButtonItem
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIsWide
 
-/** Заголовок "Quick actions" и сетка быстрых действий. */
+private fun titleScale(isWide: Boolean): Float {
+    if (isWide) {
+        return 1.1f
+    }
+    return 0.7f
+}
+
+/** The "Quick actions" title and the grid of quick actions. */
 @Composable
 fun HomeQuickActions(
     buttons: List<GridButtonItem>,
@@ -21,11 +28,7 @@ fun HomeQuickActions(
     cardMinHeight: Dp,
     spacing: Dp,
 ) {
-    val quickFontSize = rememberFontSize() * if (rememberIsWide()) {
-        1.1f
-    } else {
-        0.7f
-    }
+    val quickFontSize = rememberFontSize() * titleScale(rememberIsWide())
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         Text(
             text = "Quick actions",

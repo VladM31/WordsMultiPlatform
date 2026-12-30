@@ -3,12 +3,20 @@ package vm.words.ua.main.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.learning.domain.models.LearningPlanDetails
 
+private fun planGap(compactStats: Boolean): Dp {
+    if (compactStats) {
+        return 8.dp
+    }
+    return 16.dp
+}
+
 /**
- * Карточка плана: языки, уровни, статистика и прогресс за сегодня.
- * На широких экранах слева сводка и статистика, справа карточка TODAY.
+ * Plan card: languages, levels, statistics and today's progress.
+ * On wide screens the statistics are on the left and the TODAY card is on the right.
  */
 @Composable
 fun PlanCard(
@@ -28,10 +36,10 @@ fun PlanCard(
         return
     }
 
-    val gap = if (compactStats) 8.dp else 16.dp
+    val gap = planGap(compactStats)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
         PlanSummary(details, onOpenPlan)
-        // высота по содержимому: weight(1f) внутри прокручиваемой колонки дал бы нулевую высоту
+        // height follows the content: weight(1f) inside a scrollable column would give zero height
         Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(gap)

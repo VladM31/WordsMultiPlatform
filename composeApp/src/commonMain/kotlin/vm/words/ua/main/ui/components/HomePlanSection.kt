@@ -17,7 +17,7 @@ import vm.words.ua.main.ui.states.HomeState
 import vm.words.ua.playlist.domain.models.enums.PublicPlaylistSortField
 import vm.words.ua.playlist.domain.models.filters.PublicPlayListCountFilter
 
-/** Блок плана обучения: загрузка / карточка плана / ошибка / предложение создать план. */
+/** Learning plan block: loading, plan card, error or an offer to create a plan. */
 @Composable
 fun HomePlanSection(
     state: HomeState,

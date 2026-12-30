@@ -23,6 +23,19 @@ import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
 import vm.words.ua.core.utils.rememberLabelFontSize
 
+/** Scales of the header, chosen once by the screen width. */
+private data class HeaderSpec(
+    val greetingScale: Float,
+    val avatarScale: Float,
+)
+
+private fun headerSpec(isWide: Boolean): HeaderSpec {
+    if (isWide) {
+        return HeaderSpec(greetingScale = 0.9f, avatarScale = 1.5f)
+    }
+    return HeaderSpec(greetingScale = 0.65f, avatarScale = 1.25f)
+}
+
 @Composable
 fun HomeHeader(
     dateLabel: String,
@@ -33,8 +46,9 @@ fun HomeHeader(
     modifier: Modifier = Modifier,
     isWide: Boolean = false
 ) {
+    val spec = headerSpec(isWide)
     var menuExpanded by remember { mutableStateOf(false) }
-    val greetingFontSize = rememberFontSize() * (if (isWide) 0.9f else 0.65f);
+    val greetingFontSize = rememberFontSize() * spec.greetingScale
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -61,7 +75,7 @@ fun HomeHeader(
         Box {
             Box(
                 modifier = Modifier
-                    .size(rememberIconSize() * (if (isWide) 1.5f else 1.25f))
+                    .size(rememberIconSize() * spec.avatarScale)
                     .clip(CircleShape)
                     .background(AppTheme.PrimaryColor)
                     .clickable { menuExpanded = true },

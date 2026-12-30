@@ -23,19 +23,31 @@ import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIconSize
 import vm.words.ua.core.utils.rememberIsWide
 
+private fun labelScale(isWide: Boolean): Float {
+    if (isWide) {
+        return 1f
+    }
+    return 0.8f
+}
+
+private fun cardAlpha(isAvailable: Boolean): Float {
+    if (isAvailable) {
+        return 1f
+    }
+    return 0.4f
+}
+
 @Composable
 fun QuickActionCard(
     item: GridButtonItem,
     modifier: Modifier = Modifier,
     minHeight: Dp = 0.dp
 ) {
-    val btnFontSize = rememberFontSize() * if (rememberIsWide()) {
-        1f
-    } else 0.8f
+    val btnFontSize = rememberFontSize() * labelScale(rememberIsWide())
     Surface(
         modifier = modifier
             .then(item.modifier)
-            .alpha(if (item.isAvailable) 1f else 0.4f),
+            .alpha(cardAlpha(item.isAvailable)),
         shape = BigCardShape,
         color = AppTheme.SecondaryBack,
         border = BorderStroke(1.dp, AppTheme.PrimaryColor.copy(alpha = 0.2f)),

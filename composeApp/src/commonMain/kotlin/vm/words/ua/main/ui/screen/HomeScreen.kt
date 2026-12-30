@@ -25,6 +25,18 @@ import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.utils.hints.ui.components.SimpleHintHost
 import vm.words.ua.utils.net.hasInternet
 
+private fun greetingText(hour: Int, firstName: String): String {
+    val hello = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..17 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    if (firstName.isBlank()) {
+        return hello
+    }
+    return "$hello, $firstName"
+}
+
 @Composable
 fun HomeScreen(
     navController: SimpleNavController,
@@ -33,7 +45,7 @@ fun HomeScreen(
     val viewModel = rememberInstance<HomeViewModel>()
     val userCacheManager: UserCacheManager by DiContainer.di.instance()
     val state by viewModel.state.collectAsState()
-    // вернулись с экрана плана: подтягиваем созданный/изменённый план
+    // back from the plan screen: pick up the created or changed plan
     LaunchedEffect(viewModel) { viewModel.sent(HomeAction.Resume) }
     val hintController = createHomeScreenHintController()
     val isOnline = hasInternet()
@@ -44,12 +56,7 @@ fun HomeScreen(
         "${now.dayOfWeek.name} · ${now.month.name.take(3)} ${now.dayOfMonth}"
     }
     val greeting = remember(now, state.firstName) {
-        val hello = when (now.hour) {
-            in 5..11 -> "Good morning"
-            in 12..17 -> "Good afternoon"
-            else -> "Good evening"
-        }
-        if (state.firstName.isBlank()) hello else "$hello, ${state.firstName}"
+        greetingText(now.hour, state.firstName)
     }
 
     SimpleHintHost(
@@ -65,7 +72,7 @@ fun HomeScreen(
             currentHintStep = hintController.currentStep
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                // maxWidth — область контента без боковой навигации
+                // maxWidth is the content area without the side navigation
                 val layout = rememberHomeLayoutSpec(maxWidth)
 
                 Column(

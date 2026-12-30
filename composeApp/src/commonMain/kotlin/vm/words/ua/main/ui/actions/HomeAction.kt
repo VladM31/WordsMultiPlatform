@@ -2,12 +2,12 @@ package vm.words.ua.main.ui.actions
 
 sealed interface HomeAction {
 
-    /** Повторная загрузка плана (кнопка retry) */
+    /** Reload the plan (retry button) */
     data object Refresh : HomeAction
 
     /**
-     * Home снова показан, например после возврата с экрана плана.
-     * Обновляет план, только если первая загрузка уже завершилась.
+     * Home is shown again, e.g. after returning from the plan screen.
+     * Refreshes the plan only if the first load has already finished.
      */
     data object Resume : HomeAction
 }

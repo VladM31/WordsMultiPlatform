@@ -9,12 +9,12 @@ data class HomeState(
     val lastName: String = "",
     val planDetails: LearningPlanDetails? = null,
     val isLoading: Boolean = true,
-    /** Первая загрузка плана завершилась успешно */
+    /** The first plan load has succeeded */
     val isLoaded: Boolean = false,
     override val errorMessage: ErrorMessage? = null
 ) : ErrorableState {
 
-    /** Инициалы для аватарки, например `ОЯ` */
+    /** Avatar initials, e.g. `JD` */
     val initials: String
         get() {
             val first = firstName.trim().firstOrNull()

@@ -23,15 +23,15 @@ class HomeViewModel(
     val state: StateFlow<HomeState> = mutableState
 
     init {
-        // Не стартуем загрузку, пока идёт анимация перехода на Home: иначе смена состояния
-        // (спиннер -> карточка плана) вызывает перекомпоновку тяжёлого экрана посреди анимации.
+        // Do not load while the transition to Home is animating: otherwise the state change
+        // (spinner -> plan card) recomposes a heavy screen in the middle of the animation.
         fetch(startDelayMs = NAV_ANIMATION_MS)
     }
 
     fun sent(action: HomeAction) {
         when (action) {
             is HomeAction.Refresh -> fetch()
-            // первую загрузку делает init, поэтому обновляем только уже загруженный Home
+            // init does the first load, so only an already loaded Home is refreshed
             is HomeAction.Resume -> if (state.value.isLoaded) fetch()
         }
     }

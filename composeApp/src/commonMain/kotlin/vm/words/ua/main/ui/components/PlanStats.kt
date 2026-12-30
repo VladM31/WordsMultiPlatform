@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.learning.domain.models.LearningPlanDetails
 
@@ -19,10 +18,11 @@ import vm.words.ua.learning.domain.models.LearningPlanDetails
 internal fun PlanStats(details: LearningPlanDetails, modifier: Modifier = Modifier, compact: Boolean = false) {
     val progress = details.progress
     val perDay = details.plan.wordsPerDay
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
+    val gap = statCardSpec(compact).gap
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(gap)
         ) {
             StatCard(
                 icon = Icons.Filled.LocalFireDepartment,
@@ -43,7 +43,7 @@ internal fun PlanStats(details: LearningPlanDetails, modifier: Modifier = Modifi
         }
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(gap)
         ) {
             StatCard(
                 icon = Icons.Filled.Add,
