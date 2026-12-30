@@ -131,7 +131,8 @@ class DefaultAddWordViewModel(
         description = description.ifBlank { null },
         cefr = cefr,
         image = image,
-        sound = sound,
+        // a picked file is kept in the state but is not sent while the generated sound is selected
+        sound = sound.takeUnless { needSound },
         needSound = needSound
     )
 

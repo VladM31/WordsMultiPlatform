@@ -5,7 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppTheme
 
-/** Единая кнопка «назад» для всех экранов: круг с контуром и стрелкой. */
+private const val CORNER_FRACTION = 0.25f
+
+/** The "back" button of all screens: an outlined rounded square with an arrow. */
 @Composable
 fun AppBackButton(
     onClick: () -> Unit,
@@ -26,15 +28,16 @@ fun AppBackButton(
     size: Dp = 48.dp,
     icon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack
 ) {
-    // Родитель может ограничить одну из сторон (например, тулбар в контейнере ниже своей высоты).
-    // size() сжимал бы ширину и высоту независимо и давал овал, поэтому берём меньшую сторону.
+    // The parent can limit one side only (a toolbar lower than the button), and size() would then
+    // shrink the sides independently, so the smaller one is used for both.
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val diameter = minOf(size, maxWidth, maxHeight)
+        val side = minOf(size, maxWidth, maxHeight)
+        val shape = RoundedCornerShape(side * CORNER_FRACTION)
         Box(
             modifier = Modifier
-                .size(diameter)
-                .clip(CircleShape)
-                .border(1.5.dp, AppTheme.PrimaryColor, CircleShape)
+                .size(side)
+                .clip(shape)
+                .border(1.5.dp, AppTheme.PrimaryColor, shape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -42,7 +45,7 @@ fun AppBackButton(
                 imageVector = icon,
                 contentDescription = "Back",
                 tint = AppTheme.PrimaryColor,
-                modifier = Modifier.size(diameter * 0.5f)
+                modifier = Modifier.size(side * 0.5f)
             )
         }
     }

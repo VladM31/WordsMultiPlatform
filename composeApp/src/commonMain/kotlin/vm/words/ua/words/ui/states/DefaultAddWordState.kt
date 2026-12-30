@@ -17,7 +17,7 @@ data class DefaultAddWordState(
     val cefr: CEFR = CEFR.A1,
     val image: PlatformFile? = null,
     val sound: PlatformFile? = null,
-    val needSound: Boolean = false,
+    val needSound: Boolean = true,
     val isSubscribe: Boolean? = null,
     var isLoading: Boolean = false,
     val isPlaying: Boolean = false,
