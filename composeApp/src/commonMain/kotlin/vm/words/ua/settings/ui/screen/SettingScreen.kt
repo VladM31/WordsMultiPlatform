@@ -26,6 +26,7 @@ import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIsWide
 import vm.words.ua.main.ui.components.PhoneMaxCardHeight
 import vm.words.ua.main.ui.components.QuickActionCard
+import vm.words.ua.main.ui.components.WideMaxCardHeight
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 
@@ -128,7 +129,7 @@ private data class SettingsSpec(
 )
 
 private val PhoneSpec = SettingsSpec(12.dp, 16.dp, 16.dp, 1.3f, 1.3f, PhoneMaxCardHeight)
-private val WideSpec = SettingsSpec(16.dp, 24.dp, 24.dp, 1.9f, 1.5f, Dp.Infinity)
+private val WideSpec = SettingsSpec(16.dp, 24.dp, 24.dp, 1.9f, 1.5f, WideMaxCardHeight)
 
 /** A landscape phone with the side panel: the screen is wide, but the content area is narrow and low. */
 private val CompactSpec = SettingsSpec(8.dp, 16.dp, 8.dp, 3.4f, 1.5f, Dp.Infinity)

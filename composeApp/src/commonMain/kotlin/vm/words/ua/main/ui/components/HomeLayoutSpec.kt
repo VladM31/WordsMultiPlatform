@@ -44,8 +44,11 @@ private data class WidthClass(
 /** Keeps quick action cards low on wide phones. */
 internal val PhoneMaxCardHeight = 110.dp
 
+/** Keeps quick action cards low on tablets. */
+internal val WideMaxCardHeight = 130.dp
+
 private val DesktopClass = WidthClass(3, 16.dp, 1.7f, 32.dp, 24.dp, Dp.Infinity)
-private val TabletClass = WidthClass(3, 16.dp, 1.5f, 24.dp, 24.dp, Dp.Infinity)
+private val TabletClass = WidthClass(3, 16.dp, 1.5f, 24.dp, 24.dp, WideMaxCardHeight)
 private val PhoneClass = WidthClass(2, 12.dp, 1.3f, 16.dp, 16.dp, PhoneMaxCardHeight)
 
 private fun widthClass(isDesktop: Boolean, isWide: Boolean): WidthClass = when {
