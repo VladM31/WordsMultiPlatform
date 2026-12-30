@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberLabelFontSize
+import vm.words.ua.navigation.InterceptBackGesture
 
 private const val COLLAPSED_DESCRIPTION_LINES = 6
 private const val FONT_SCALE = 1.15f
@@ -60,6 +61,11 @@ fun DescriptionCard(
     // A read-only text field, unlike SelectionContainer, reports what is selected
     var value by remember(description) { mutableStateOf(TextFieldValue(description)) }
     val isOverflowing = (layout?.lineCount ?: 0) > COLLAPSED_DESCRIPTION_LINES
+
+    // dragging the selection must not leave the screen; a back gesture only drops the selection
+    InterceptBackGesture(isEnabled = value.selection.collapsed.not()) {
+        value = value.copy(selection = value.selection.collapsed())
+    }
 
     BorderedCard(modifier = modifier) {
         Column(

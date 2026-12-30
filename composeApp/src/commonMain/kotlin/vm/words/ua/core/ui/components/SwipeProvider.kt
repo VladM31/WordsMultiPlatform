@@ -30,7 +30,8 @@ fun SwipeProvider(
         swipeDownOverride.value = null
     }
 
-    val onSwipeRight: (() -> Unit)? = swipeRightOverride.value
+    val onSwipeRight: (() -> Unit)? = navController.backGestureInterceptor
+        ?: swipeRightOverride.value
         ?: if (!navController.isLastScreen) ({ navController.popBackStack() }) else null
 
     CompositionLocalProvider(

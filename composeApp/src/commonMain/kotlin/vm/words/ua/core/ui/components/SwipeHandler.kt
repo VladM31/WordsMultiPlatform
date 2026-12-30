@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import kotlin.math.abs
@@ -16,6 +17,9 @@ private const val WHOLE_WIDTH = 1f
 
 /**
  * Detects swipes over [content].
+ *
+ * A drag that starts after a long press is not a swipe: that is how a text is selected.
+ * With a mouse a text is selected by a plain drag, so a mouse never swipes right (back).
  *
  * @param swipeRightZone part of the width, counted from the left edge, where a right swipe
  * has to start: `0.25f` is the left quarter, `1f` is the whole width.
@@ -35,20 +39,30 @@ fun SwipeHandler(
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 var total = Offset.Zero
+                var isHeldBeforeDrag: Boolean? = null
 
                 var change = down
                 while (change.pressed) {
                     // Consumed changes are counted too: nested scrollables consume them,
                     // positionChange() would return 0 and the swipe would be missed.
                     total += change.positionChangeIgnoreConsumed()
+                    // decided once, by the moment the finger leaves the place where it was put
+                    isHeldBeforeDrag = isHeldBeforeDrag
+                        ?: (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis)
+                            .takeIf { total.getDistance() > viewConfiguration.touchSlop }
                     change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                 }
 
-                val isFromRightZone = down.position.x <= size.width * swipeRightZone
+                if (isHeldBeforeDrag == true) {
+                    return@awaitEachGesture
+                }
+
+                val isBackSwipeAllowed = down.type != PointerType.Mouse &&
+                        down.position.x <= size.width * swipeRightZone
                 val action = swipeAction(
                     total = total,
                     onSwipeLeft = onSwipeLeft,
-                    onSwipeRight = onSwipeRight.takeIf { isFromRightZone },
+                    onSwipeRight = onSwipeRight.takeIf { isBackSwipeAllowed },
                     onSwipeUp = onSwipeUp,
                     onSwipeDown = onSwipeDown,
                 )

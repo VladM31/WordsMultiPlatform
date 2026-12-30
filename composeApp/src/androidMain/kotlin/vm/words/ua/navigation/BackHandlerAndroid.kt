@@ -1,11 +1,16 @@
 package vm.words.ua.navigation
 
-import androidx.activity.compose.BackHandler as AndroidBackHandler
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler as AndroidBackHandler
 
 @Composable
 actual fun registerBackHandler(navController: SimpleNavController) {
-    AndroidBackHandler(enabled = navController.isLastScreen.not()) {
+    val interceptor = navController.backGestureInterceptor
+    AndroidBackHandler(enabled = interceptor != null || navController.isLastScreen.not()) {
+        if (interceptor != null) {
+            interceptor()
+            return@AndroidBackHandler
+        }
         navController.popBackStack()
     }
 }

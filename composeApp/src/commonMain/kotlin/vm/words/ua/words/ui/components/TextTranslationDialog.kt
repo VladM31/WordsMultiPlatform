@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -11,10 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import vm.words.ua.core.domain.models.enums.Language
@@ -25,6 +26,11 @@ import vm.words.ua.features.translation.domain.models.TranslationUsage
 import vm.words.ua.words.ui.states.TextTranslationState
 
 private const val TINT_ALPHA = 0.14f
+private const val SOURCE_FONT_SCALE = 0.85f
+private const val TEXT_LINE_HEIGHT_SCALE = 1.1f
+private const val BADGE_WIDTH_SCALE = 3.2f
+private const val BADGE_HEIGHT_SCALE = 1.5f
+private const val BADGE_ID = "language"
 private val CardShape = RoundedCornerShape(28.dp)
 private val BlockShape = RoundedCornerShape(16.dp)
 private val BadgeShape = RoundedCornerShape(10.dp)
@@ -51,24 +57,18 @@ fun TextTranslationDialog(
                     modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    SourceText(text = state.text, language = state.from)
+                    BadgedText(
+                        text = state.text,
+                        language = state.from,
+                        badgeColor = AppTheme.PrimaryColor.copy(alpha = TINT_ALPHA),
+                        color = AppTheme.PrimaryColor,
+                        fontSize = rememberFontSize() * SOURCE_FONT_SCALE,
+                    )
                     TranslationBlock(state)
                 }
                 Footer(usage = state.usage, onDismiss = onDismiss)
             }
         }
-    }
-}
-
-@Composable
-private fun SourceText(text: String, language: Language) {
-    val fonrSize = rememberFontSize() * 0.85
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Badge(language = language, color = AppTheme.PrimaryColor.copy(alpha = TINT_ALPHA))
-        Text(text = text, color = AppTheme.PrimaryColor, fontSize = fonrSize, lineHeight = fonrSize * 1.1)
     }
 }
 
@@ -81,7 +81,6 @@ private fun TranslationBlock(state: TextTranslationState) {
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Badge(language = state.to, color = AppTheme.PrimaryBack)
         TranslationContent(state)
     }
 }
@@ -89,22 +88,69 @@ private fun TranslationBlock(state: TextTranslationState) {
 @Composable
 private fun TranslationContent(state: TextTranslationState) {
     if (state.isLoading) {
+        Badge(language = state.to, color = AppTheme.PrimaryBack)
         CircularProgressIndicator(color = AppTheme.PrimaryColor)
         return
     }
     state.errorMessage?.let {
+        Badge(language = state.to, color = AppTheme.PrimaryBack)
         Text(text = it, color = AppTheme.Error, fontSize = rememberLabelFontSize())
         return
     }
-    val fontSize = rememberFontSize()
     SelectionContainer {
-        Text(
+        BadgedText(
             text = state.translation,
+            language = state.to,
+            badgeColor = AppTheme.PrimaryBack,
             color = AppTheme.PrimaryText,
-            fontSize = fontSize,
-            lineHeight = fontSize * 1.1
+            fontSize = rememberFontSize(),
         )
     }
+}
+
+/** The badge is a part of the first line, so the following lines take the whole width. */
+@Composable
+private fun BadgedText(
+    text: String,
+    language: Language,
+    badgeColor: Color,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    val labelSize = rememberLabelFontSize()
+    val badge = InlineTextContent(
+        Placeholder(
+            width = labelSize * BADGE_WIDTH_SCALE,
+            height = labelSize * BADGE_HEIGHT_SCALE,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+        )
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(end = 8.dp), contentAlignment = Alignment.Center) {
+            Surface(modifier = Modifier.fillMaxSize(), shape = BadgeShape, color = badgeColor) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = language.upperShortName,
+                        color = AppTheme.PrimaryText,
+                        fontSize = labelSize,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+    Text(
+        text = buildAnnotatedString {
+            // a space as the alternate text keeps the language code out of a copied translation
+            appendInlineContent(BADGE_ID, " ")
+            append(text)
+        },
+        inlineContent = mapOf(BADGE_ID to badge),
+        modifier = modifier,
+        color = color,
+        fontSize = fontSize,
+        lineHeight = fontSize * TEXT_LINE_HEIGHT_SCALE,
+    )
 }
 
 @Composable

@@ -28,6 +28,9 @@ class SimpleNavController {
     var isNavigatingBack by mutableStateOf(false)
         private set
 
+    /** While set, a back gesture runs it instead of leaving the screen. */
+    var backGestureInterceptor by mutableStateOf<(() -> Unit)?>(null)
+
     private fun updateIsLastScreen() {
         isLastScreen = backStack.isEmpty()
 //        println("BackStack: ${backStack.joinToString(" -> ")} | Current: $currentRoute | isLastScreen: $isLastScreen, backStack = ${backStack}")
