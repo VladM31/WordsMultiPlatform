@@ -1,12 +1,10 @@
 package vm.words.ua.words.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Translate
@@ -14,9 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,24 +26,30 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
+import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberLabelFontSize
 
 private const val MAX_QUERY_LENGTH = 50
 private const val MAX_TRANSLATION_LENGTH = 1000
+private val MenuMaxWidth = 300.dp
 
 internal fun TextRange.collapsed(): TextRange = TextRange(max)
 
 /**
- * "Find | Translate | Copy" menu above the selected part of a text field; below it when there is no room.
+ * "Find | Translate | -> language | Copy" menu above the selected part of a text field; below it when there is no room.
  * Must be placed in the same box as the field, at its top-left corner.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SelectionPopup(
     value: TextFieldValue,
     layout: TextLayoutResult?,
     onSearch: (String) -> Unit,
     onTranslate: (String) -> Unit,
+    translationLanguage: Language,
+    translationLanguages: List<Language>,
+    onTranslationLanguageChange: (Language) -> Unit,
     onDone: () -> Unit,
 ) {
     if (layout == null || value.selection.collapsed) {
@@ -60,6 +62,7 @@ internal fun SelectionPopup(
     val position = remember(target, gap) { AboveSelectionPosition(target, gap) }
     val query = selected.toQuery()
     val translatable = selected.toTranslatable()
+    var isChoosingLanguage by remember { mutableStateOf(false) }
 
     Popup(popupPositionProvider = position) {
         Surface(
@@ -68,7 +71,19 @@ internal fun SelectionPopup(
             border = BorderStroke(1.dp, AppTheme.PrimaryColor),
             shadowElevation = 6.dp,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isChoosingLanguage) {
+                LanguageChoice(
+                    languages = translationLanguages,
+                    selected = translationLanguage,
+                    onSelect = {
+                        isChoosingLanguage = false
+                        onTranslationLanguageChange(it)
+                    },
+                )
+                return@Surface
+            }
+            // wraps to a second line when the actions do not fit a narrow phone
+            FlowRow(modifier = Modifier.widthIn(max = MenuMaxWidth), horizontalArrangement = Arrangement.Center) {
                 if (query.isNotEmpty()) {
                     PopupAction("Find", Icons.Outlined.Search, onClick = {
                         onDone()
@@ -80,11 +95,39 @@ internal fun SelectionPopup(
                         onDone()
                         onTranslate(translatable)
                     })
+                    PopupAction(
+                        text = translationLanguage.upperShortName,
+                        icon = Icons.Outlined.ArrowDropDown,
+                        onClick = { isChoosingLanguage = true },
+                    )
                 }
                 PopupAction("Copy", Icons.Outlined.ContentCopy, onClick = {
                     clipboard.setText(AnnotatedString(selected))
                     onDone()
                 })
+            }
+        }
+    }
+}
+
+/** The list that replaces the actions while the translation language is being changed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageChoice(
+    languages: List<Language>,
+    selected: Language,
+    onSelect: (Language) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(modifier = modifier.widthIn(max = MenuMaxWidth), horizontalArrangement = Arrangement.Center) {
+        languages.forEach { language ->
+            TextButton(onClick = { onSelect(language) }) {
+                Text(
+                    text = language.titleCase,
+                    color = AppTheme.PrimaryColor,
+                    fontSize = rememberLabelFontSize() * 0.8f,
+                    fontWeight = FontWeight.Bold.takeIf { language == selected } ?: FontWeight.Normal,
+                )
             }
         }
     }

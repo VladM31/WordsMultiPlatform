@@ -55,6 +55,9 @@ class WordDetailsViewModel(
             is WordDetailsAction.Delete -> handleDelete()
             is WordDetailsAction.PlaySound -> playSound()
             is WordDetailsAction.Reload -> handleReload()
+            is WordDetailsAction.SetTranslationLanguage -> mutableState.update {
+                it.copy(translationLanguage = action.value)
+            }
         }
     }
 

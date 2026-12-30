@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberLabelFontSize
 
@@ -49,6 +50,9 @@ fun DescriptionCard(
     description: String,
     onSearch: (String) -> Unit,
     onTranslate: (String) -> Unit,
+    translationLanguage: Language,
+    translationLanguages: List<Language>,
+    onTranslationLanguageChange: (Language) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by remember(description) { mutableStateOf(false) }
@@ -87,6 +91,9 @@ fun DescriptionCard(
                     layout = layout,
                     onSearch = onSearch,
                     onTranslate = onTranslate,
+                    translationLanguage = translationLanguage,
+                    translationLanguages = translationLanguages,
+                    onTranslationLanguageChange = onTranslationLanguageChange,
                     onDone = { value = value.copy(selection = value.selection.collapsed()) },
                 )
             }

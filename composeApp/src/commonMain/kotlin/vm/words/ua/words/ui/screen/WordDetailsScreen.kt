@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import vm.words.ua.core.domain.models.ByteContent
+import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.platform.AppPlatform
 import vm.words.ua.core.platform.currentOrientation
 import vm.words.ua.core.platform.currentPlatform
@@ -98,8 +99,10 @@ fun WordDetailsScreen(
         WordLookup(query, source, navController, onDismiss = { lookupQuery = null })
     }
 
-    if (selectedText != null && source != null) {
-        TextTranslation(selectedText, source, onDismiss = { textToTranslate = null })
+    val target = state.targetLanguage
+
+    if (selectedText != null && source != null && target != null) {
+        TextTranslation(selectedText, source.lang, target, onDismiss = { textToTranslate = null })
     }
 
     Box(
@@ -154,6 +157,7 @@ private fun Content(
                 onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) },
                 onSearch = onSearch,
                 onTranslate = onTranslate,
+                onTranslationLanguageChange = { viewModel.sent(WordDetailsAction.SetTranslationLanguage(it)) },
                 modifier = detailsModifier
             )
         }
@@ -329,6 +333,7 @@ private fun WordDetails(
     onPlaySound: () -> Unit,
     onSearch: (String) -> Unit,
     onTranslate: (String) -> Unit,
+    onTranslationLanguageChange: (Language) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -357,6 +362,9 @@ private fun WordDetails(
                     description = it,
                     onSearch = onSearch,
                     onTranslate = onTranslate,
+                    translationLanguage = state.targetLanguage ?: word.translateLang,
+                    translationLanguages = state.targetLanguages,
+                    onTranslationLanguageChange = onTranslationLanguageChange,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
