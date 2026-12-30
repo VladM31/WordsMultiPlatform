@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.core.ui.AppTheme
@@ -23,6 +24,7 @@ import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
 import vm.words.ua.core.utils.rememberFontSize
 import vm.words.ua.core.utils.rememberIsWide
+import vm.words.ua.main.ui.components.PhoneMaxCardHeight
 import vm.words.ua.main.ui.components.QuickActionCard
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
@@ -56,14 +58,11 @@ fun SettingScreen(
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val isWide = rememberIsWide()
-            val columns = 2 // максимум 2 колонки
-            // телефон в альбомной с боковой панелью: экран «широкий», но область контента узкая и низкая
-            val compact = isWide && maxWidth < 800.dp
-            val gap = if (compact) 8.dp else if (isWide) 16.dp else 12.dp
-            val sidePadding = if (compact) 16.dp else if (isWide) 24.dp else 16.dp
-            val ratio = if (compact) 3.4f else if (isWide) 1.9f else 1.3f
-            val contentWidth = maxWidth.coerceAtMost(SettingsMaxContentWidth) - sidePadding * 2
-            val cardMinHeight = (contentWidth - gap * (columns - 1)) / columns / ratio
+            val spec = settingsSpec(isWide, maxWidth)
+            val columns = 2 // at most 2 columns
+            val contentWidth = maxWidth.coerceAtMost(SettingsMaxContentWidth) - spec.sidePadding * 2
+            val ratioHeight = (contentWidth - spec.gap * (columns - 1)) / columns / spec.cardRatio
+            val cardMinHeight = ratioHeight.coerceAtMost(spec.maxCardHeight)
 
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -73,16 +72,13 @@ fun SettingScreen(
                     modifier = Modifier
                         .widthIn(max = SettingsMaxContentWidth)
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = sidePadding,
-                            vertical = if (compact) 8.dp else if (isWide) 24.dp else 16.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(gap)
+                        .padding(horizontal = spec.sidePadding, vertical = spec.verticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap)
                 ) {
                     Text(
                         text = "Settings",
                         color = AppTheme.PrimaryText,
-                        fontSize = rememberFontSize() * (if (isWide) 1.5f else 1.3f),
+                        fontSize = rememberFontSize() * spec.titleScale,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp).fillMaxWidth(),
                         textAlign = TextAlign.Center
@@ -90,7 +86,7 @@ fun SettingScreen(
                     buttons.chunked(columns).forEach { row ->
                         Row(
                             modifier = Modifier.height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(gap)
+                            horizontalArrangement = Arrangement.spacedBy(spec.gap)
                         ) {
                             row.forEach { item ->
                                 QuickActionCard(item, Modifier.weight(1f).fillMaxHeight(), cardMinHeight)
@@ -117,5 +113,32 @@ fun SettingScreen(
 }
 
 
-/** Две колонки на очень широком экране растягивались в огромные карточки — ограничиваем ширину. */
+/** Limits the width: two columns on a very wide screen would stretch into huge cards. */
 private val SettingsMaxContentWidth = 760.dp
+private val CompactMaxWidth = 800.dp
+
+/** Layout values of the settings screen, chosen once by the screen size. */
+private data class SettingsSpec(
+    val gap: Dp,
+    val sidePadding: Dp,
+    val verticalPadding: Dp,
+    val cardRatio: Float,
+    val titleScale: Float,
+    val maxCardHeight: Dp,
+)
+
+private val PhoneSpec = SettingsSpec(12.dp, 16.dp, 16.dp, 1.3f, 1.3f, PhoneMaxCardHeight)
+private val WideSpec = SettingsSpec(16.dp, 24.dp, 24.dp, 1.9f, 1.5f, Dp.Infinity)
+
+/** A landscape phone with the side panel: the screen is wide, but the content area is narrow and low. */
+private val CompactSpec = SettingsSpec(8.dp, 16.dp, 8.dp, 3.4f, 1.5f, Dp.Infinity)
+
+private fun settingsSpec(isWide: Boolean, areaWidth: Dp): SettingsSpec {
+    if (!isWide) {
+        return PhoneSpec
+    }
+    if (areaWidth < CompactMaxWidth) {
+        return CompactSpec
+    }
+    return WideSpec
+}
