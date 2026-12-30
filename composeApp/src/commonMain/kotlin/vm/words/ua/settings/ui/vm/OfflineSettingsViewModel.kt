@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.exercise.domain.managers.impls.ExerciseOutboxSync
 import vm.words.ua.media.domain.managers.impl.MediaCacheCleaner
 import vm.words.ua.playlist.domain.managers.OfflinePlayLists
 import vm.words.ua.playlist.domain.usecases.SyncOfflinePlayListsUseCase
@@ -22,6 +23,7 @@ class OfflineSettingsViewModel(
     private val offlinePlayLists: OfflinePlayLists,
     private val mediaCacheCleaner: MediaCacheCleaner,
     private val syncOfflinePlayLists: SyncOfflinePlayListsUseCase,
+    private val exerciseOutboxSync: ExerciseOutboxSync,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(OfflineSettingsState(settings = settingsManager.settings.value))
@@ -56,6 +58,7 @@ class OfflineSettingsViewModel(
         mutableState.update { it.copy(isSyncing = true) }
         launchAndRefresh("Failed to synchronize, check the connection") {
             try {
+                exerciseOutboxSync.sync()
                 syncOfflinePlayLists.execute()
             } finally {
                 mutableState.update { it.copy(isSyncing = false) }
@@ -83,7 +86,8 @@ class OfflineSettingsViewModel(
             try {
                 work()
                 val usage = offlinePlayLists.usage()
-                mutableState.update { it.copy(usage = usage) }
+                val unsentCount = exerciseOutboxSync.unsentCount()
+                mutableState.update { it.copy(usage = usage, unsentCount = unsentCount) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.kodein.di.direct
 import org.kodein.di.instance
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.core.domain.managers.UserCacheManager
@@ -21,8 +22,16 @@ import vm.words.ua.core.platform.isWeb
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.di.DiContainer
 import vm.words.ua.di.initDi
+import vm.words.ua.exercise.domain.managers.impls.ExerciseOutboxSync
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.utils.net.managers.ConnectivityManager
+
+/** Sends the results of the exercises left from the previous launches and watches for the network. */
+private fun startExerciseSync() {
+    val outbox = DiContainer.di.direct.instance<ExerciseOutboxSync>()
+    outbox.start(DiContainer.di.direct.instance<ConnectivityManager>().isOnline)
+}
 
 @Composable
 fun LoaderScreen(
@@ -37,6 +46,7 @@ fun LoaderScreen(
             if (isInitiated.not()) {
                 initDi()
                 AppRemoteConfig.initialize()
+                startExerciseSync()
             }
 
             val userCacheManager : UserCacheManager by DiContainer.di.instance()

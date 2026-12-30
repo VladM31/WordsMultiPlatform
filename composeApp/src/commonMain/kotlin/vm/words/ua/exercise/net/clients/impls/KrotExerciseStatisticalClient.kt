@@ -3,10 +3,11 @@ package vm.words.ua.exercise.net.clients.impls
 import io.ktor.client.*
 import io.ktor.client.request.*
 import vm.words.ua.core.config.AppRemoteConfig
+import vm.words.ua.core.net.utils.throwIfError
 import vm.words.ua.exercise.net.clients.ExerciseStatisticalClient
 import vm.words.ua.exercise.net.responds.EndExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.StartExerciseTransactionRequest
-import vm.words.ua.exercise.net.responds.WordCompletedRequest
+import vm.words.ua.exercise.net.responds.WordsCompletedRequest
 
 class KrotExerciseStatisticalClient(
     private val client: HttpClient
@@ -22,8 +23,11 @@ class KrotExerciseStatisticalClient(
         executeRequest(request, "/start", additionalHeaders)
     }
 
-    override suspend fun completeWord(request: WordCompletedRequest, vararg additionalHeaders: Pair<String, String>) {
-        executeRequest(request, "/word-completed", additionalHeaders)
+    override suspend fun completeWords(
+        request: WordsCompletedRequest,
+        vararg additionalHeaders: Pair<String, String>
+    ) {
+        executeRequest(request, "/words-completed", additionalHeaders)
     }
 
     override suspend fun endExercise(
@@ -33,8 +37,8 @@ class KrotExerciseStatisticalClient(
         executeRequest(request, "/end", additionalHeaders)
     }
 
-    private suspend fun executeRequest(
-        body: Any?,
+    private suspend inline fun <reified T> executeRequest(
+        body: T,
         endpoint: String,
         additionalHeaders: Array<out Pair<String, String>>
     ) {
@@ -45,6 +49,6 @@ class KrotExerciseStatisticalClient(
                 header(it.first, it.second)
             }
             setBody(body)
-        }
+        }.throwIfError()
     }
 }

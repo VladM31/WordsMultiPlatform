@@ -134,15 +134,11 @@ class KtorPlayListClient(
     }
 
     override suspend fun updateGrades(token: String, grades: List<PlayListGradeRequest>) {
-        try {
-            client.put("$baseUrl/grades") {
-                header("Authorization", "Bearer $token")
-                contentType(ContentType.Application.Json)
-                setBody(grades)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        client.put("$baseUrl/grades") {
+            header("Authorization", "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(grades)
+        }.throwIfError()
     }
 
     override suspend fun delete(token: String, filter: DeletePlayListFilter) {

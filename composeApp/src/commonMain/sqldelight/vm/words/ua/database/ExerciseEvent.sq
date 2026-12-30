@@ -1,0 +1,23 @@
+-- Results of the exercises that wait to be sent; payload is the request as JSON.
+CREATE TABLE exercise_event (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    transaction_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    -- 1 for an event the server refused: it stays for the history and is never sent again
+    is_failed INTEGER NOT NULL DEFAULT 0
+);
+
+findAll:
+SELECT * FROM exercise_event WHERE user_id = ? ORDER BY id;
+
+add:
+INSERT INTO exercise_event (user_id, type, transaction_id, payload, created_at) VALUES (?, ?, ?, ?, ?);
+
+markFailed:
+UPDATE exercise_event SET is_failed = 1 WHERE id = ?;
+
+remove:
+DELETE FROM exercise_event WHERE id = ?;

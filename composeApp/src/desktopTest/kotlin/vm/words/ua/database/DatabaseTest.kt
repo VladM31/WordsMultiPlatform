@@ -3,6 +3,8 @@ package vm.words.ua.database
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import vm.words.ua.exercise.domain.managers.impls.DatabaseExerciseEventStore
+import vm.words.ua.exercise.domain.models.enums.ExerciseEventType
 import vm.words.ua.playlist.domain.managers.impl.DatabasePlayListStore
 import vm.words.ua.playlist.domain.models.SavedPlayList
 import vm.words.ua.playlist.net.responds.PlayListCountRespond
@@ -28,6 +30,26 @@ class DatabaseTest {
 
         assertEquals(0L, database.mediaFileQueries.find("u", "url").executeAsOne().is_saved)
         assertEquals(emptyList(), database.savedPlayListQueries.findAll("u").executeAsList())
+        assertEquals(emptyList(), database.exerciseEventQueries.findAll("u").executeAsList())
+        driver.close()
+    }
+
+    @Test
+    fun keepsTheQueueInOrder() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        AppDatabase.Schema.create(driver).value
+        val store = DatabaseExerciseEventStore(AppDatabase(driver), Dispatchers.Default)
+
+        store.add("u", ExerciseEventType.START, "t", "first", 1)
+        store.add("u", ExerciseEventType.WORD, "t", "second", 2)
+        store.add("u", ExerciseEventType.END, "t", "third", 3)
+        val ids = store.findAll("u").map { it.id }
+        store.remove(listOf(ids[0]))
+        store.markFailed(listOf(ids[1]))
+
+        val left = store.findAll("u")
+        assertEquals(listOf("second", "third"), left.map { it.payload })
+        assertEquals(listOf(true, false), left.map { it.isFailed })
         driver.close()
     }
 

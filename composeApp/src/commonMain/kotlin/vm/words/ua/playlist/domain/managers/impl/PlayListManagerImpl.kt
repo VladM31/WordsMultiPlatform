@@ -154,17 +154,6 @@ class PlayListManagerImpl(
         }
     }
 
-    override suspend fun updateGrades(grades: List<PlayListGrade>) {
-        try {
-            playListClient.updateGrades(
-                getToken(),
-                grades.map { PlayListGradeRequest(it.wordId, it.wordGrade) }
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     override suspend fun delete(filter: DeletePlayListFilter) {
         try {
             playListClient.delete(getToken(), filter)

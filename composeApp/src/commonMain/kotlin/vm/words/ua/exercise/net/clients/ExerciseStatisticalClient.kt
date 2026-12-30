@@ -2,7 +2,7 @@ package vm.words.ua.exercise.net.clients
 
 import vm.words.ua.exercise.net.responds.EndExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.StartExerciseTransactionRequest
-import vm.words.ua.exercise.net.responds.WordCompletedRequest
+import vm.words.ua.exercise.net.responds.WordsCompletedRequest
 
 interface ExerciseStatisticalClient {
 
@@ -11,8 +11,8 @@ interface ExerciseStatisticalClient {
         vararg additionalHeaders: Pair<String, String> = emptyArray()
     );
 
-    suspend fun completeWord(
-        request: WordCompletedRequest,
+    suspend fun completeWords(
+        request: WordsCompletedRequest,
         vararg additionalHeaders: Pair<String, String> = emptyArray()
     );
 

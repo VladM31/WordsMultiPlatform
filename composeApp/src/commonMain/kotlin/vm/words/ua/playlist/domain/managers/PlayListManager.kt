@@ -16,7 +16,6 @@ interface PlayListManager {
     suspend fun assignPlayLists(dto: AssignPlayListsDto): List<PlaylistIdDto>
 
     suspend fun update(playLists: List<UpdatePlayList>)
-    suspend fun updateGrades(grades: List<PlayListGrade>)
 
 
     suspend fun save(playLists: List<SavePlayList>): Result<Unit>

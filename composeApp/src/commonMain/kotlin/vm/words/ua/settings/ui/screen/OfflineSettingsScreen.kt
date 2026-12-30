@@ -190,6 +190,7 @@ private fun UsageSection(
         SectionTitle("On this device")
         UsageRow(title = "Saved playlists", value = state.usage.playListCount.toString())
         UsageRow(title = "Images and audio", value = sizeTitle(state.usage.mediaBytes))
+        UsageRow(title = "Unsent results", value = state.unsentCount.toString())
         Button(
             onClick = onSync,
             enabled = !state.isBusy,

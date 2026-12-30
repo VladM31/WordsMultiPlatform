@@ -11,6 +11,8 @@ import org.kodein.di.instance
 import org.kodein.di.singleton
 import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.database.AppDatabase
+import vm.words.ua.exercise.domain.managers.ExerciseEventStore
+import vm.words.ua.exercise.domain.managers.impls.DatabaseExerciseEventStore
 import vm.words.ua.media.domain.managers.MediaCache
 import vm.words.ua.media.domain.managers.impl.FileMediaCache
 import vm.words.ua.playlist.domain.managers.OfflinePlayLists
@@ -40,6 +42,10 @@ internal fun fileStorageModule(
             userId = userCacheManager::userIdOrNull,
             dispatcher = dispatcher,
         )
+    }
+
+    bind<ExerciseEventStore>() with singleton {
+        DatabaseExerciseEventStore(database = instance(), dispatcher = dispatcher)
     }
 
     bind<PlayListStore>() with singleton {

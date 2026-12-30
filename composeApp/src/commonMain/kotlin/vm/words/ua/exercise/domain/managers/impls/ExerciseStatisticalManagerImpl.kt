@@ -1,7 +1,11 @@
 package vm.words.ua.exercise.domain.managers.impls
 
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.utils.toPair
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
@@ -9,7 +13,7 @@ import vm.words.ua.exercise.domain.models.data.EndExerciseTransaction
 import vm.words.ua.exercise.domain.models.data.StartExerciseTransaction
 import vm.words.ua.exercise.domain.models.data.WordCompleted
 import vm.words.ua.exercise.domain.models.enums.Exercise
-import vm.words.ua.exercise.net.clients.ExerciseStatisticalClient
+import vm.words.ua.exercise.domain.models.enums.ExerciseEventType
 import vm.words.ua.exercise.net.responds.EndExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.StartExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.WordCompletedRequest
@@ -17,15 +21,13 @@ import vm.words.ua.learning.domain.models.enums.LearningHistoryType
 import vm.words.ua.learning.net.clients.LearningHistoryClient
 import vm.words.ua.learning.net.clients.LearningPlanClient
 import vm.words.ua.learning.net.responds.LearningPlanResponse
-import vm.words.ua.playlist.domain.managers.PlayListManager
-import vm.words.ua.playlist.domain.models.PlayListGrade
+import vm.words.ua.playlist.net.requests.PlayListGradeRequest
 
 class ExerciseStatisticalManagerImpl(
-    private val client: ExerciseStatisticalClient,
+    private val outbox: ExerciseOutboxSync,
     private val userManager: UserCacheManager,
     private val learningPlanClient: LearningPlanClient,
-    private val learningHistoryClient: LearningHistoryClient,
-    private val playListManager: PlayListManager
+    private val learningHistoryClient: LearningHistoryClient
 ) : ExerciseStatisticalManager {
     private val gradeMapper = mapOf(
         Exercise.WORD_BY_TRANSLATES.id to 1L,
@@ -42,36 +44,34 @@ class ExerciseStatisticalManagerImpl(
 
 
     override suspend fun startExercise(data: StartExerciseTransaction) {
-        data.toRequest(
+        val request = data.toRequest(
             plan = runCatching { learningPlanClient.getPlan(userManager.token.value) }.getOrNull(),
             countMap = runCatching {
                 learningHistoryClient.getCount(userManager.token.value)
                     .content
                     .associate { it.type to it.count }
             }.getOrDefault(emptyMap())
-        ).runCatching {
-            client.startExercise(this, userManager.toPair())
-        }.onFailure {
-            println("ExerciseStatisticalManager - Failed to start exercise: ${it.message}")
-        }
+        )
+        queue(ExerciseEventType.START, data.transactionId, request)
     }
 
     override suspend fun completeWord(data: WordCompleted) {
-        data.toRequest().runCatching {
-            client.completeWord(this, userManager.toPair())
-        }.onFailure {
-            println("ExerciseStatisticalManager - Failed to complete word: ${it.message}")
-        }
-        playListManager.runCatching {
-            updateGrades(listOf(data.toPlayListGradeWord()))
-        }
+        queue(ExerciseEventType.WORD, data.transactionId, data.toRequest())
+        queue(ExerciseEventType.GRADE, data.transactionId, data.toGradeRequest())
     }
 
     override suspend fun endExercise(data: EndExerciseTransaction) {
-        data.toRequest().runCatching {
-            client.endExercise(this, userManager.toPair())
-        }.onFailure {
-            println("ExerciseStatisticalManager - Failed to end exercise: ${it.message}")
+        queue(ExerciseEventType.END, data.transactionId, data.toRequest())
+    }
+
+    /** A broken storage must not stop the exercise. */
+    private suspend inline fun <reified T> queue(type: ExerciseEventType, transactionId: String, request: T) {
+        try {
+            outbox.add(type, transactionId, Json.encodeToString(request))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
@@ -144,18 +144,19 @@ class ExerciseStatisticalManagerImpl(
     }
 
 
-    private fun WordCompleted.toPlayListGradeWord(): PlayListGrade {
+    private fun WordCompleted.toGradeRequest(): PlayListGradeRequest {
         val grade = gradeMapper.getOrElse(exerciseId) { 0 }
 
-        return PlayListGrade(
-            // Сервер ищет запись в user_words по её id (PUT /play-list/grades), поэтому нужен userWordId,
-            // а не id слова: с wordId обновление находит 0 строк и повтор (UPDATE) не пишется в историю.
+        return PlayListGradeRequest(
+            // The server looks the record up in user_words by its id (PUT /play-list/grades), so it needs
+            // userWordId: with the id of the word nothing is updated and the repetition is not recorded.
             wordId = this.userWordId,
             wordGrade = if (isCorrect) {
                 (grade - attempts).coerceAtLeast(0)
             } else {
                 0L
-            }
+            },
+            answeredAt = Instant.fromEpochMilliseconds(completedAt).toString()
         )
     }
 }

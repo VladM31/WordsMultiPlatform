@@ -22,7 +22,8 @@ internal val viewModelSettingsModule = DI.Module("viewModelSettingsModule") {
             settingsManager = instance(),
             offlinePlayLists = instance(),
             mediaCacheCleaner = instance(),
-            syncOfflinePlayLists = instance()
+            syncOfflinePlayLists = instance(),
+            exerciseOutboxSync = instance()
         )
     }
 

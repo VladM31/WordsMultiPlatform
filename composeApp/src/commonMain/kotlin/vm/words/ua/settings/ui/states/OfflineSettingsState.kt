@@ -8,6 +8,8 @@ import vm.words.ua.settings.domain.models.OfflineSettings
 data class OfflineSettingsState(
     val settings: OfflineSettings = OfflineSettings(),
     val usage: OfflineUsage = OfflineUsage(),
+    /** Results of the exercises that are not on the server yet. */
+    val unsentCount: Int = 0,
     val isSyncing: Boolean = false,
     val isClearing: Boolean = false,
     override val errorMessage: ErrorMessage? = null,
