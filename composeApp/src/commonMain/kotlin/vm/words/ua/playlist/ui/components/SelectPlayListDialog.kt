@@ -316,7 +316,7 @@ private fun TopBar(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AppTheme.PrimaryColor,
-                            contentColor = AppTheme.Black
+                            contentColor = AppTheme.PrimaryBack
                         ),
                         shape = RoundedCornerShape(8.dp)
                     ) {
