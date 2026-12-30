@@ -34,7 +34,9 @@ class TextTranslationViewModel(
 
     private fun translate(action: TextTranslationAction.Translate) {
         translationJob?.cancel()
-        mutableState.update { TextTranslationState(text = action.text, isLoading = true) }
+        mutableState.update {
+            TextTranslationState(text = action.text, from = action.from, to = action.to, isLoading = true)
+        }
         translationJob = viewModelScope.launch(Dispatchers.Default) {
             try {
                 val result = translationManager.translate(action.text, action.from, action.to)
