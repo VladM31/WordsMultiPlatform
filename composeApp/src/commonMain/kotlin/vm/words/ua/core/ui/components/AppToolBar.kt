@@ -61,6 +61,8 @@ fun AppToolBar(
     currentStepHint: ViewHintStep? = null,
     additionalButtonStepHint: ViewHintStep? = null,
     additionalButtonTooltip: AdditionalButtonTooltip? = null,
+    // For screens wider than the usual single column, so the buttons stay at the edges of their content
+    maxContentWidth: Dp? = null,
 ) {
     // Не регистрируем слушатель без обработчика: иначе null затирает onSwipeRight самого экрана
     // (тулбар теперь внутри BoxWithConstraints в NavScaffold, и его эффекты выполняются позже).
@@ -87,7 +89,7 @@ fun AppToolBar(
 
         Box(
             modifier = Modifier
-                .widthIn(max = rememberInterfaceMaxWidth())
+                .widthIn(max = maxContentWidth ?: rememberInterfaceMaxWidth())
                 .fillMaxWidth()
                 .height(toolbarHeight)
                 .padding(horizontal = horizontalPadding)
