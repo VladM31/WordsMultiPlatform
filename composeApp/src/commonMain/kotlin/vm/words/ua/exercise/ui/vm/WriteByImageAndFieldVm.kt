@@ -127,7 +127,6 @@ class WriteByImageAndFieldVm(
             attempts = 0,
             grades = state.value.grades + grade
         )
-        hapticFeedbackManager.perform(HapticEvent.ANSWER_RIGHT)
         playAudio()
     }
 
@@ -147,7 +146,6 @@ class WriteByImageAndFieldVm(
     private fun handleNextWord() {
         val nextIndex = state.value.wordIndex + 1
         if (nextIndex >= state.value.words.size) {
-            hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
             mutableState.value = state.value.copy(isEnd = true)
             return
         }

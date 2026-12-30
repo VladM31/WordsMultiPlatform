@@ -56,7 +56,6 @@ class MatchWordsViewModel(
             translateWords[newState.translate.index] = translateWords[newState.translate.index].copy(position = position)
 
             val isEnd = position == newState.words.size - 1
-            hapticFeedbackManager.perform(if (isEnd) HapticEvent.EXERCISE_DONE else HapticEvent.ANSWER_RIGHT)
             val grade = (3 - newState.attempts).coerceAtLeast(0)
 
             val completedWord = newState.toWordCompleted()

@@ -41,7 +41,9 @@ class SelectingAnOptionVm(
     private fun handleChooseWord(action: SelectingAnOptionAction.ChooseWord) {
         val word = state.value.let { it.words[it.wordIndex] }
         val isCorrect = calculateIsCorrect(word, action)
-        hapticFeedbackManager.perform(if (isCorrect) HapticEvent.ANSWER_RIGHT else HapticEvent.ANSWER_WRONG)
+        if (!isCorrect) {
+            hapticFeedbackManager.perform(HapticEvent.ANSWER_WRONG)
+        }
 
         runSound(isNeedSound = { it.isSoundAfterAnswer })
 
@@ -66,10 +68,6 @@ class SelectingAnOptionVm(
     private fun handleNext() {
         val newIndex = state.value.wordIndex + 1
         val isEnd = newIndex == state.value.words.size
-        if (isEnd) {
-            hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
-        }
-
         val wordsToChoose = if (isEnd) emptyList() else getChoiceWords(newIndex, state.value.words)
 
         mutableState.value = state.value.copy(

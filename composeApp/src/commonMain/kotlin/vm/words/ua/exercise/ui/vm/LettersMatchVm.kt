@@ -92,9 +92,6 @@ class LettersMatchVm(
             letters = state.value.letters - remoteLetter,
             isNext = isNext
         )
-        if (isNext) {
-            hapticFeedbackManager.perform(HapticEvent.ANSWER_RIGHT)
-        }
         playAudio()
     }
 
@@ -142,7 +139,6 @@ class LettersMatchVm(
     }
 
     private fun onEnd() {
-        hapticFeedbackManager.perform(HapticEvent.EXERCISE_DONE)
         val grades = state.value.grades + state.value.grade
 
         mutableState.value = state.value.copy(
