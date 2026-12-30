@@ -56,6 +56,30 @@ fun ExerciseWordDetails.toText(exercise: Exercise): String {
     return mapper(this)
 }
 
+/**
+ * The answers offered for this word: itself and other words of [words], shuffled, at most [count].
+ * No two of them read the same, and none of the others is a right answer too, like a word with the same
+ * translation as the asked one. So there may be fewer than [count].
+ */
+fun ExerciseWordDetails.toChoices(
+    words: List<ExerciseWordDetails>,
+    exercise: Exercise,
+    count: Int,
+): List<ExerciseWordDetails> {
+    val question = toText(exercise).toComparable()
+    val answer = toOptionText(exercise).toComparable()
+    val others = words.shuffled()
+        .filter { it.toText(exercise).toComparable() != question }
+        .filter { it.toOptionText(exercise).toComparable() != answer }
+        .distinctBy { it.toOptionText(exercise).toComparable() }
+        .take(count - 1)
+
+    return (others + this).shuffled()
+}
+
+/** Case and outer spaces do not make two texts different for the user. */
+private fun String.toComparable(): String = trim().lowercase()
+
 fun Exercise.isSoundBeforeAnswer(): Boolean {
     return IS_SOUND_BEFORE_BY_EXERCISE[this]
         ?: throw IllegalArgumentException("No sound before answer mapping for exercise: $this")

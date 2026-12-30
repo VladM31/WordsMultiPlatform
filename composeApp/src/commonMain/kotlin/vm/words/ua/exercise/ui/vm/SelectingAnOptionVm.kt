@@ -9,9 +9,10 @@ import kotlinx.coroutines.launch
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
 import vm.words.ua.exercise.domain.mappers.toWordCompleted
 import vm.words.ua.exercise.domain.models.data.ExerciseWordDetails
+import vm.words.ua.exercise.domain.models.enums.Exercise
 import vm.words.ua.exercise.ui.actions.SelectingAnOptionAction
 import vm.words.ua.exercise.ui.states.SelectingAnOptionState
-import vm.words.ua.exercise.ui.utils.toOptionText
+import vm.words.ua.exercise.ui.utils.toChoices
 import vm.words.ua.media.domain.managers.ByteContentManager
 import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
@@ -40,7 +41,8 @@ class SelectingAnOptionVm(
 
     private fun handleChooseWord(action: SelectingAnOptionAction.ChooseWord) {
         val word = state.value.let { it.words[it.wordIndex] }
-        val isCorrect = calculateIsCorrect(word, action)
+        // The offered words have no second right answer, see toChoices
+        val isCorrect = word.wordId == action.word.wordId
         if (!isCorrect) {
             hapticFeedbackManager.perform(HapticEvent.ANSWER_WRONG)
         }
@@ -59,16 +61,11 @@ class SelectingAnOptionVm(
         }
     }
 
-    private fun calculateIsCorrect(
-        word: ExerciseWordDetails,
-        action: SelectingAnOptionAction.ChooseWord
-    ): Boolean =
-        word.wordId == action.word.wordId || word.toOptionText(state.value.exercise) == action.word.toOptionText(state.value.exercise)
-
     private fun handleNext() {
         val newIndex = state.value.wordIndex + 1
         val isEnd = newIndex == state.value.words.size
-        val wordsToChoose = if (isEnd) emptyList() else getChoiceWords(newIndex, state.value.words)
+        val wordsToChoose =
+            if (isEnd) emptyList() else getChoiceWords(newIndex, state.value.words, state.value.exercise)
 
         mutableState.value = state.value.copy(
             wordIndex = if (isEnd) newIndex - 1 else newIndex,
@@ -105,7 +102,7 @@ class SelectingAnOptionVm(
             isInited = true,
             words = words,
             isActiveSubscribe = action.isActiveSubscribe,
-            wordsToChoose = getChoiceWords(state.value.wordIndex, words),
+            wordsToChoose = getChoiceWords(0, words, action.exerciseType),
             exercise = action.exerciseType,
             transactionId = action.transactionId,
             isSoundBeforeAnswer = action.isSoundBeforeAnswer,
@@ -114,20 +111,11 @@ class SelectingAnOptionVm(
         runSound(isNeedSound = { it.isSoundBeforeAnswer })
     }
 
-    private fun getChoiceWords(index: Int, stateWords: List<ExerciseWordDetails>): List<ExerciseWordDetails> {
-        val choiceWord = stateWords[index]
-        val choiceWords = mutableSetOf<ExerciseWordDetails>()
-        val words = stateWords.shuffled()
-
-        choiceWords.add(choiceWord)
-
-        for (word in words) {
-            choiceWords.add(word)
-            if (choiceWords.size == 3) {
-                break
-            }
-        }
-
-        return choiceWords.toList().shuffled()
-    }
+    private fun getChoiceWords(
+        index: Int,
+        words: List<ExerciseWordDetails>,
+        exercise: Exercise,
+    ): List<ExerciseWordDetails> = words[index].toChoices(words, exercise, CHOICES_COUNT)
 }
+
+private const val CHOICES_COUNT = 3
