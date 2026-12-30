@@ -1,26 +1,13 @@
 package vm.words.ua.playlist.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,11 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppColors
-import vm.words.ua.core.utils.rememberFontSize
-import vm.words.ua.core.utils.rememberIconSize
-import vm.words.ua.core.utils.rememberLabelFontSize
-import vm.words.ua.core.utils.rememberScaleFactor
-import vm.words.ua.core.utils.toFormatDateTime
+import vm.words.ua.core.utils.*
 import vm.words.ua.playlist.domain.models.PlayListCountable
 
 @Composable
@@ -55,7 +38,7 @@ fun PlayListItem(
     val textMuted = AppColors.primaryDisable
 
     val enabled = playList.count > 0L
-    val dateText = playList.createdAt.toFormatDateTime()
+    val dateText = "Created: ${playList.createdAt.toFormatDateTime()}"
 
     val scaleFactor = rememberScaleFactor()
 
@@ -125,6 +108,11 @@ fun PlayListItem(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 CountBadge(count = playList.count, accentColor = accentPrimary)
+                            }
+
+                            playList.lastReadDate?.let {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                LastPracticedText(date = it, modifier = Modifier.padding(top = 2.dp))
                             }
 
                             // Date shown below the count

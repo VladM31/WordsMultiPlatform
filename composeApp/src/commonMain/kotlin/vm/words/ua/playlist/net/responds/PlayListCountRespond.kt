@@ -16,5 +16,6 @@ data class PlayListCountRespond(
     val cefrs: Set<CEFR>?,
     val language: Language?,
     val translateLanguage: Language?,
-    val pinnedAt: Instant?
+    val pinnedAt: Instant?,
+    val lastReadDate: Instant? = null
 )

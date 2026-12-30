@@ -5,6 +5,5 @@ enum class PublicPlaylistSortField {
     CREATED_AT,
     CEFR,
     LANGUAGE,
-    TRANSLATE_LANGUAGE,
-    LAST_READ_DATE
+    TRANSLATE_LANGUAGE
 }

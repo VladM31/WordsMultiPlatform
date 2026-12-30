@@ -14,4 +14,8 @@ interface PlayListCountable {
     val language: Language?
     val translateLanguage: Language?
     val pinnedAt: Instant?
+
+    /** The most recent read among the playlist words, null when unknown or nothing was read. */
+    val lastReadDate: Instant?
+        get() = null
 }

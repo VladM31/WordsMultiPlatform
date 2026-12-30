@@ -79,7 +79,7 @@ fun PlayListFilterFields(
             SortSelector(
                 items = PlaylistSortField.entries.toList(),
                 selected = state.sortField,
-                toLabel = { it.name.replace("_", " ").lowercase().replaceFirstChar { c -> c.uppercase() } },
+                toLabel = { it.toLabel() },
                 showDefault = false,
                 label = "Sort by",
                 onSelect = { it?.let { field -> onAction(PlayListFilterAction.SetSortField(field)) } },
@@ -168,4 +168,10 @@ private fun PanelIconButton(icon: ImageVector, description: String, onClick: () 
     ) {
         Icon(icon, contentDescription = description, tint = AppTheme.PrimaryText, modifier = Modifier.size(22.dp))
     }
+}
+
+private fun PlaylistSortField.toLabel(): String = when (this) {
+    PlaylistSortField.NAME -> "Name"
+    PlaylistSortField.CREATED_AT -> "Created at"
+    PlaylistSortField.LAST_READ_DATE -> "Last practiced"
 }

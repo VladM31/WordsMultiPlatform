@@ -207,6 +207,11 @@ private fun RowScope.ContentView(
                 }
             }
         }
+
+        playList.lastReadDate?.let {
+            Spacer(modifier = Modifier.height(4.dp))
+            LastPracticedText(date = it)
+        }
     }
 }
 

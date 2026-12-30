@@ -13,5 +13,6 @@ data class PlayListCount(
     override val cefrs: Set<CEFR>?,
     override val language: Language?,
     override val translateLanguage: Language?,
-    override val pinnedAt: Instant?
+    override val pinnedAt: Instant?,
+    override val lastReadDate: Instant?
 ) : PlayListCountable
