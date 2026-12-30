@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import vm.words.ua.utils.hints.domain.models.HintPosition
 import vm.words.ua.utils.hints.domain.models.SimpleHint
 
 
@@ -17,8 +16,8 @@ class SimpleHintController {
     var anchorRect by mutableStateOf<Rect?>(null)
         private set
 
-    fun showHint(text: String, position: HintPosition) {
-        currentHint = SimpleHint(text, position)
+    fun showHint(hint: SimpleHint) {
+        currentHint = hint
     }
 
     fun hideHint() {

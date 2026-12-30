@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import vm.words.ua.core.ui.components.GridButtonItem
-import vm.words.ua.main.ui.hints.HomeScreenHintController
+import vm.words.ua.core.ui.hints.DefaultHintController
 import vm.words.ua.main.ui.hints.HomeScreenHintStep
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
@@ -20,7 +20,7 @@ import vm.words.ua.utils.hints.ui.utils.viewHint
 @Composable
 fun rememberHomeButtons(
     isOnline: Boolean,
-    hintController: HomeScreenHintController,
+    hintController: DefaultHintController,
     navController: SimpleNavController
 ): List<GridButtonItem> = remember(isOnline, hintController.currentStep) {
     fun button(

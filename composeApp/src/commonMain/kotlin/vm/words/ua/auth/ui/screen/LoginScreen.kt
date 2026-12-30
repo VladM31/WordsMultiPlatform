@@ -59,7 +59,11 @@ fun LoginScreen(
     }
 
     SimpleHintHost(
-        onNext = hintController.doNext
+        stepNumber = hintController.stepNumber,
+        totalSteps = hintController.totalSteps,
+        onNext = hintController.doNext,
+        onBack = hintController.doBack,
+        onClose = hintController.doClose,
     ) {
         Box(
             modifier = modifier

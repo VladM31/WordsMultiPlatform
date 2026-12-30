@@ -1,62 +1,55 @@
 package vm.words.ua.auth.ui.hints
 
 import androidx.compose.runtime.Composable
+import vm.words.ua.core.ui.hints.DefaultHintController
 import vm.words.ua.core.ui.hints.createDefaultHintController
-import vm.words.ua.utils.hints.domain.models.HintPosition
 import vm.words.ua.utils.hints.ui.utils.ViewHintStep
 
 private const val LAST_INDEX = 0
 private const val VALUE_KEY = "login_screen_v2"
 
 enum class LoginScreenHintStep(
+    override val title: String,
     override val text: String,
-    override val position: HintPosition,
 ) : ViewHintStep {
     PHONE_NUMBER_OR_EMAIL(
+        title = "Phone or email",
         text = "Input your phone number with country code. E.g., 11234567890, 3801234567890 or your email address.",
-        position = HintPosition.BOTTOM,
     ),
     PASSWORD(
+        title = "Password",
         text = "Password must be between 8 and 60 characters long and include a mix of letters and numbers.",
-        position = HintPosition.TOP,
     ),
     LOGIN_BUTTON(
+        title = "Log in",
         text = "Tap here to log in to your account after entering your credentials.",
-        position = HintPosition.TOP,
     ),
     SIGN_UP_LINK(
+        title = "Sign up",
         text = "Don't have an account? Click here to sign up and create a new account.",
-        position = HintPosition.TOP,
     ),
     TELEGRAM_LOGIN_BUTTON(
+        title = "Telegram",
         text = "You can also log in using your Telegram account for quick access.",
-        position = HintPosition.TOP,
     ),
     GMAIL_LOGIN_BUTTON(
+        title = "Gmail",
         text = "Alternatively, log in with your Gmail account for convenience.",
-        position = HintPosition.TOP,
     ),
 
     UNDEFINED(
+        title = "",
         text = "",
-        position = HintPosition.CENTER,
     );
 }
 
-data class LoginScreenHintController(
-    val currentStep: ViewHintStep,
-    val doNext: () -> Unit
-)
-
 @Composable
-fun createLoginScreenHintController(): LoginScreenHintController {
-    val defaultController = createDefaultHintController(
+fun createLoginScreenHintController(): DefaultHintController {
+    return createDefaultHintController(
         key = VALUE_KEY,
         lastIndex = LAST_INDEX,
         undefinedStep = LoginScreenHintStep.UNDEFINED,
     ) {
         LoginScreenHintStep.entries[it]
     }
-
-    return LoginScreenHintController(defaultController.currentStep, defaultController.doNext)
 }

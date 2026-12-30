@@ -60,7 +60,11 @@ fun HomeScreen(
     }
 
     SimpleHintHost(
+        stepNumber = hintController.stepNumber,
+        totalSteps = hintController.totalSteps,
         onNext = hintController.doNext,
+        onBack = hintController.doBack,
+        onClose = hintController.doClose,
     ) {
         NavScaffold(
             currentRoute = Screen.Home,

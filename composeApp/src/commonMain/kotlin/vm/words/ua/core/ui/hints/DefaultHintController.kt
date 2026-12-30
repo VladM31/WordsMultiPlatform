@@ -6,12 +6,16 @@ import vm.words.ua.utils.storage.AppStorage
 import vm.words.ua.utils.storage.managers.KeyValueStorage
 
 private val STORE = AppStorage.create(
-    name = "hint_controller"
+    name = "hint_controller_2"
 )
 
 data class DefaultHintController(
     val currentStep: ViewHintStep,
-    val doNext: () -> Unit
+    val stepNumber: Int,
+    val totalSteps: Int,
+    val doNext: () -> Unit,
+    val doBack: () -> Unit,
+    val doClose: () -> Unit,
 )
 
 @Composable
@@ -34,13 +38,17 @@ fun createDefaultHintController(
     }
 
 
-    return DefaultHintController(
-        currentState
-    ) {
-        if (currentIndex < lastIndex) {
-            currentIndex++
-            storage.putInt(key, currentIndex)
-            return@DefaultHintController
-        }
+    fun moveTo(index: Int) {
+        currentIndex = index
+        storage.putInt(key, index)
     }
+
+    return DefaultHintController(
+        currentStep = currentState,
+        stepNumber = currentIndex + 1,
+        totalSteps = lastIndex,
+        doNext = { moveTo((currentIndex + 1).coerceAtMost(lastIndex)) },
+        doBack = { moveTo((currentIndex - 1).coerceAtLeast(0)) },
+        doClose = { moveTo(lastIndex) },
+    )
 }
