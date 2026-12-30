@@ -20,6 +20,7 @@ import vm.words.ua.core.utils.isNotPhoneFormat
 import vm.words.ua.core.utils.rememberInterfaceMaxWidth
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.navigation.rememberParam
 import vm.words.ua.words.domain.mappers.toWordFilter
 import vm.words.ua.words.domain.models.enums.WordSortBy
 import vm.words.ua.words.ui.actions.WordFilterAction
@@ -41,7 +42,7 @@ fun WordFilterScreen(
     // Local UI states
 
 
-    val bundle = navController.getParam<WordFilterBundle>();
+    val bundle = navController.rememberParam<WordFilterBundle>()
 
     // Initialize with current filter
     LaunchedEffect(bundle) {
