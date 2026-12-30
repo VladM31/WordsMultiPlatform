@@ -4,22 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,13 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +40,9 @@ fun FastStartPlayListItem(
     words: List<PlayList.PinnedWord>,
     onStartClick: () -> Unit,
     onExpandClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startButtonModifier: Modifier = Modifier,
+    expandButtonModifier: Modifier = Modifier,
 ) {
     val cardBackground = AppColors.secondaryBack
     val accentPrimary = AppColors.primaryColor
@@ -115,7 +96,8 @@ fun FastStartPlayListItem(
                             enabled = hasWords && !isLoading,
                             size = iconSize,
                             accentColor = accentGreen,
-                            disabledColor = textMuted
+                            disabledColor = textMuted,
+                            modifier = startButtonModifier,
                         )
                         FastExpandButton(
                             onClick = onExpandClick,
@@ -123,7 +105,8 @@ fun FastStartPlayListItem(
                             enabled = hasWords,
                             size = iconSize,
                             accentColor = accentPrimary,
-                            disabledColor = textMuted
+                            disabledColor = textMuted,
+                            modifier = expandButtonModifier,
                         )
                     }
                 }
@@ -265,7 +248,8 @@ private fun FastStartButton(
     enabled: Boolean,
     size: Dp,
     accentColor: Color,
-    disabledColor: Color
+    disabledColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     val backgroundColor = if (enabled) accentColor.copy(alpha = 0.15f) else disabledColor.copy(alpha = 0.15f)
     val iconColor = if (enabled) accentColor else disabledColor
@@ -273,7 +257,7 @@ private fun FastStartButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(size),
+        modifier = modifier.size(size),
         shape = RoundedCornerShape(12.dp),
         color = backgroundColor,
         contentColor = iconColor
@@ -303,7 +287,8 @@ private fun FastExpandButton(
     enabled: Boolean,
     size: Dp,
     accentColor: Color,
-    disabledColor: Color
+    disabledColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     val backgroundColor = if (enabled) accentColor.copy(alpha = 0.1f) else disabledColor.copy(alpha = 0.1f)
     val iconColor = if (enabled) accentColor else disabledColor
@@ -311,7 +296,7 @@ private fun FastExpandButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(size),
+        modifier = modifier.size(size),
         shape = RoundedCornerShape(12.dp),
         color = backgroundColor,
         contentColor = iconColor

@@ -41,8 +41,13 @@ import vm.words.ua.playlist.domain.models.filters.PlayListCountFilter
 import vm.words.ua.playlist.domain.models.filters.PublicPlayListCountFilter
 import vm.words.ua.playlist.ui.actions.FastStartPlayListAction
 import vm.words.ua.playlist.ui.components.FastStartPlayListItem
+import vm.words.ua.playlist.ui.hints.FastStartScreenHintStep
+import vm.words.ua.playlist.ui.hints.createFastStartScreenHintController
 import vm.words.ua.playlist.ui.states.FastStartPlayListState
 import vm.words.ua.playlist.ui.vms.FastStartPlayListViewModel
+import vm.words.ua.utils.hints.ui.components.SimpleHintHost
+import vm.words.ua.utils.hints.ui.utils.ViewHintStep
+import vm.words.ua.utils.hints.ui.utils.viewHint
 
 
 @Composable
@@ -52,6 +57,7 @@ fun FastStartPlayListScreen(
     val viewModel = rememberInstance<FastStartPlayListViewModel>()
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
+    val hintController = createFastStartScreenHintController()
 
     // Load more when reaching end of list
     LaunchedEffect(listState.canScrollForward, state.isLoading) {
@@ -85,53 +91,74 @@ fun FastStartPlayListScreen(
     }
 
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        AppToolBar(
-            title = "Playlists",
-            showBackButton = true,
-            onBackClick = { navController.popBackStack() },
-            showAdditionalButton = state.isLoading.not(),
-            additionalButtonVector = if (state.visibility == PlayListType.RANDOM) Icons.Filled.Autorenew else Icons.Filled.Search,
-            onAdditionalClick = {
-                navigateAdditionalClick(state, navController, viewModel)
-            }
-        )
-
-        if (state.isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = AppTheme.PrimaryColor
+    SimpleHintHost(
+        stepNumber = hintController.stepNumber,
+        totalSteps = hintController.totalSteps,
+        onNext = hintController.doNext,
+        onBack = hintController.doBack,
+        onClose = hintController.doClose,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AppToolBar(
+                title = "Playlists",
+                showBackButton = true,
+                onBackClick = { navController.popBackStack() },
+                showAdditionalButton = state.isLoading.not(),
+                additionalButtonVector = if (state.visibility == PlayListType.RANDOM) Icons.Filled.Autorenew else Icons.Filled.Search,
+                onAdditionalClick = {
+                    navigateAdditionalClick(state, navController, viewModel)
+                },
+                currentStepHint = hintController.currentStep,
+                additionalButtonStepHint = FastStartScreenHintStep.ADDITIONAL_BUTTON,
             )
-            return@Column
-        }
-        Items(
-            content = state.playLists(),
-            listState = listState,
-            isLoading = state.isLoadingPlayListType(),
-            toKey = { list, index -> list[index].id },
-            toItem = { _, item ->
-                FastStartPlayListItem(
-                    playList = item,
-                    isLoading = state.isLoadingWords(item.id),
-                    isExpanded = state.isExpandedByPlayListId[item.id] ?: false,
-                    words = state.words(item.id),
-                    onStartClick = {
-                        viewModel.send(FastStartPlayListAction.Start(item.id))
-                    },
-                    onExpandClick = {
-                        viewModel.send(FastStartPlayListAction.ToggleExpand(item.id))
-                    }
-                )
-            },
-            modifier = Modifier.padding(4.dp)
-        )
 
-        BottomMenu(
-            state = state,
-            onClick = { newVisibility ->
-                viewModel.send(FastStartPlayListAction.ChangeType(newVisibility))
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = AppTheme.PrimaryColor
+                )
+                return@Column
             }
-        )
+            Items(
+                content = state.playLists(),
+                listState = listState,
+                isLoading = state.isLoadingPlayListType(),
+                toKey = { list, index -> list[index].id },
+                toItem = { index, item ->
+                    FastStartPlayListItem(
+                        playList = item,
+                        isLoading = state.isLoadingWords(item.id),
+                        isExpanded = state.isExpandedByPlayListId[item.id] ?: false,
+                        words = state.words(item.id),
+                        onStartClick = {
+                            viewModel.send(FastStartPlayListAction.Start(item.id))
+                        },
+                        onExpandClick = {
+                            viewModel.send(FastStartPlayListAction.ToggleExpand(item.id))
+                        },
+                        startButtonModifier = firstItemHint(
+                            index = index,
+                            step = FastStartScreenHintStep.START_BUTTON,
+                            current = hintController.currentStep,
+                        ),
+                        expandButtonModifier = firstItemHint(
+                            index = index,
+                            step = FastStartScreenHintStep.EXPAND_BUTTON,
+                            current = hintController.currentStep,
+                        ),
+                    )
+                },
+                modifier = Modifier.padding(4.dp)
+            )
+
+            BottomMenu(
+                state = state,
+                currentStepHint = hintController.currentStep,
+                onClick = { newVisibility ->
+                    viewModel.send(FastStartPlayListAction.ChangeType(newVisibility))
+                }
+            )
+        }
     }
 
 
@@ -156,6 +183,18 @@ fun FastStartPlayListScreen(
         }
     )
 
+}
+
+// Only the first item is a hint target: viewHint on the other items would dismiss the active hint
+private fun firstItemHint(
+    index: Int,
+    step: FastStartScreenHintStep,
+    current: ViewHintStep,
+): Modifier {
+    if (index != 0) {
+        return Modifier
+    }
+    return Modifier.viewHint(step, current)
 }
 
 private fun changeVisibility(
@@ -209,6 +248,7 @@ private fun navigateAdditionalClick(
 @Composable
 fun ColumnScope.BottomMenu(
     state: FastStartPlayListState,
+    currentStepHint: ViewHintStep,
     onClick: (PlayListType) -> Unit,
 ) {
     val iconSize = rememberIconSize() * 1.2f
@@ -242,7 +282,8 @@ fun ColumnScope.BottomMenu(
                 onClick = onClick,
                 iconModifier = iconModifier,
                 textSize = textSize,
-                isDisabled = state.disabledTypes.contains(PlayListType.YOUR)
+                isDisabled = state.disabledTypes.contains(PlayListType.YOUR),
+                modifier = Modifier.viewHint(FastStartScreenHintStep.YOUR_TAB, currentStepHint),
             )
 
             Item(
@@ -253,7 +294,8 @@ fun ColumnScope.BottomMenu(
                 onClick = onClick,
                 iconModifier = iconModifier,
                 textSize = textSize,
-                isDisabled = state.disabledTypes.contains(PlayListType.RANDOM)
+                isDisabled = state.disabledTypes.contains(PlayListType.RANDOM),
+                modifier = Modifier.viewHint(FastStartScreenHintStep.RANDOM_TAB, currentStepHint),
             )
 
             Item(
@@ -264,7 +306,8 @@ fun ColumnScope.BottomMenu(
                 onClick = onClick,
                 iconModifier = iconModifier,
                 textSize = textSize,
-                isDisabled = state.disabledTypes.contains(PlayListType.PUBLIC)
+                isDisabled = state.disabledTypes.contains(PlayListType.PUBLIC),
+                modifier = Modifier.viewHint(FastStartScreenHintStep.PUBLIC_TAB, currentStepHint),
             )
         }
     }
@@ -279,10 +322,12 @@ fun Item(
     onClick: (PlayListType) -> Unit,
     iconModifier: Modifier = Modifier,
     isDisabled: Boolean = false,
-    textSize: TextUnit
+    textSize: TextUnit,
+    modifier: Modifier = Modifier,
 ) {
     val isSelected = thisType == currentType
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         IconButton(
