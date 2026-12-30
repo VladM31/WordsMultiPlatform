@@ -1,5 +1,9 @@
 package vm.words.ua.di
 
+import org.kodein.di.direct
+import org.kodein.di.instance
+import vm.words.ua.media.domain.managers.impl.MediaCacheCleaner
+
 private var diInitialized = false
 
 /**
@@ -7,7 +11,7 @@ private var diInitialized = false
  */
 fun initDi() {
     if (!diInitialized) {
-        DiContainer.di
+        DiContainer.di.direct.instance<MediaCacheCleaner>().start()
         diInitialized = true
     }
 }

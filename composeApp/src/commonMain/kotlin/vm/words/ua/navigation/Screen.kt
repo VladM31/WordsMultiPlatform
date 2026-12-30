@@ -23,6 +23,7 @@ sealed class Screen(val route: String) {
     data object Profile : Screen("profile")
     data object Theme : Screen("theme")
     data object SoundSettings : Screen("sound_settings")
+    data object OfflineSettings : Screen("offline_settings")
 
     data object PlayList : Screen("playlist")
     data object PlayListFilter : Screen("playlist_filter")

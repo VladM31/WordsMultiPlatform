@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import org.kodein.di.DI
 import vm.words.ua.auth.di.authModules
 import vm.words.ua.core.di.coreModule
+import vm.words.ua.core.di.offlineStorageModule
 import vm.words.ua.exercise.di.exerciseModule
 import vm.words.ua.features.translation.di.translationModule
 import vm.words.ua.learning.di.learningModule
@@ -20,6 +21,7 @@ import vm.words.ua.words.di.wordsModule
 val appModules = DI {
     import(navigationModule)
     import(coreModule)
+    import(offlineStorageModule)
     import(mediaModule)
     import(newUtilsModule)
     import(authModules)

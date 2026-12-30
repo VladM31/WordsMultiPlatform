@@ -1,0 +1,23 @@
+-- The last version of every opened playlist; summary and details are the server responses as JSON.
+CREATE TABLE saved_playlist (
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    details TEXT NOT NULL,
+    opened_at INTEGER NOT NULL,
+    synced_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, id)
+);
+
+findAll:
+SELECT * FROM saved_playlist WHERE user_id = ?;
+
+find:
+SELECT * FROM saved_playlist WHERE user_id = ? AND id = ?;
+
+save:
+INSERT OR REPLACE INTO saved_playlist (user_id, id, summary, details, opened_at, synced_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+remove:
+DELETE FROM saved_playlist WHERE user_id = ? AND id = ?;

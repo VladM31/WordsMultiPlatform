@@ -13,10 +13,17 @@ import vm.words.ua.settings.domain.managers.FeedbackSettingsManager
 /** Images and audio: downloading the bytes, the server-side validation status and the playback. */
 val mediaModule = DI.Module("mediaModule") {
     bind<ByteContentManager>() with singleton {
-        ByteContentManagerImpl(
-            httpClient = HttpClientFactory.createHttpClient(),
-            userCacheManager = instance()
+        CachingByteContentManager(
+            delegate = ByteContentManagerImpl(
+                httpClient = HttpClientFactory.createHttpClient(),
+                userCacheManager = instance()
+            ),
+            cache = instance()
         )
+    }
+
+    bind<MediaCacheCleaner>() with singleton {
+        MediaCacheCleaner(cache = instance(), settingsManager = instance(), scope = instance("appScope"))
     }
 
     bind<FileStatusManager>() with singleton {

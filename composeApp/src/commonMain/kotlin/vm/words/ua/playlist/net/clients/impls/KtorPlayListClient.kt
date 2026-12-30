@@ -24,31 +24,19 @@ class KtorPlayListClient(
     }
 
     override suspend fun countBy(token: String, filter: PlayListCountFilter): PagedRespond<PlayListCountRespond> {
-        return try {
-            val response = client.get("$baseUrl/count") {
-                header("Authorization", "Bearer $token")
-                filter.toQueryMap().forEach { parameter(it.key, it.value) }
-            }
-
-            response.throwIfError().body<PagedRespond<PlayListCountRespond>>()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            PagedRespond.empty()
+        val response = client.get("$baseUrl/count") {
+            header("Authorization", "Bearer $token")
+            filter.toQueryMap().forEach { parameter(it.key, it.value) }
         }
+        return response.throwIfError().body<PagedRespond<PlayListCountRespond>>()
     }
 
     override suspend fun findBy(token: String, filter: PlayListFilter): PagedRespond<PlayListRespond> {
-        return try {
-            val response = client.get("$baseUrl") {
-                header("Authorization", "Bearer $token")
-                filter.toQueryMap().forEach { parameter(it.key, it.value) }
-            }
-
-            response.throwIfError().body<PagedRespond<PlayListRespond>>()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            PagedRespond.empty()
+        val response = client.get("$baseUrl") {
+            header("Authorization", "Bearer $token")
+            filter.toQueryMap().forEach { parameter(it.key, it.value) }
         }
+        return response.throwIfError().body<PagedRespond<PlayListRespond>>()
     }
 
     override suspend fun findBy(
@@ -158,16 +146,12 @@ class KtorPlayListClient(
     }
 
     override suspend fun delete(token: String, filter: DeletePlayListFilter) {
-        try {
-            client.delete("$baseUrl/delete") {
-                header("Authorization", "Bearer $token")
-                filter.toQueryMap().forEach {
-                    parameter(it.key, it.value)
-                }
+        client.delete("$baseUrl/delete") {
+            header("Authorization", "Bearer $token")
+            filter.toQueryMap().forEach {
+                parameter(it.key, it.value)
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        }.throwIfError()
     }
 
 

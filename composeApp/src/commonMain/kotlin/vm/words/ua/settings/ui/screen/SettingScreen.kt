@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
@@ -18,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import vm.words.ua.core.config.AppRemoteConfig
+import vm.words.ua.core.platform.currentPlatform
+import vm.words.ua.core.platform.isWeb
 import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.ui.components.GridButtonItem
 import vm.words.ua.core.ui.components.NavScaffold
@@ -36,7 +39,7 @@ fun SettingScreen(
     modifier: Modifier = Modifier
 ) {
     val buttons = remember {
-        listOf(
+        listOfNotNull(
             GridButtonItem("History", icon = Icons.Outlined.Schedule) {
                 navController.navigate(Screen.StatisticLearningHistory)
             },
@@ -46,6 +49,9 @@ fun SettingScreen(
             GridButtonItem("Sound & Vibration", icon = Icons.Outlined.VolumeUp) {
                 navController.navigate(Screen.SoundSettings)
             },
+            GridButtonItem("Offline", icon = Icons.Outlined.CloudOff) {
+                navController.navigate(Screen.OfflineSettings)
+            }.takeUnless { currentPlatform().isWeb },
             GridButtonItem("Policy", icon = Icons.Outlined.PrivacyTip) {
                 navController.navigate(Screen.Policy)
             }

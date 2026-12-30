@@ -11,11 +11,15 @@ import vm.words.ua.playlist.net.clients.PlayListClient
 import vm.words.ua.playlist.net.clients.impls.KrotPinPlayListClient
 import vm.words.ua.playlist.net.clients.impls.KtorPinWordPlayListClient
 import vm.words.ua.playlist.net.clients.impls.KtorPlayListClient
+import vm.words.ua.playlist.net.clients.impls.OfflinePlayListClient
 
 
 internal val clientsPlaylistModule = DI.Module("clientsPlaylistModule"){
     bind<PlayListClient>() with singleton {
-        KtorPlayListClient(client = instance<HttpClient>())
+        OfflinePlayListClient(
+            delegate = KtorPlayListClient(client = instance<HttpClient>()),
+            offline = instance(),
+        )
     }
 
     bind<PinWordPlayListClient>() with singleton {

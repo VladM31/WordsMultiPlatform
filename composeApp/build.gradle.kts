@@ -23,6 +23,7 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.firebaseCrashlytics)
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -77,7 +78,8 @@ kotlin {
         }
     }
 
-    // Default template + custom "device" group (android + ios) -> deviceMain.
+    // Default template + custom groups: "device" (android + ios) -> deviceMain,
+    // "nonWeb" (android + ios + desktop) -> nonWebMain, the targets with offline storage.
     // Replaces manual dependsOn() calls, which disabled the default template.
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
@@ -85,6 +87,14 @@ kotlin {
             group("device") {
                 withAndroidTarget()
                 withIos()
+            }
+            group("nonWeb") {
+                withAndroidTarget()
+                withJvm()
+                // Nested as a group, so that iosMain itself depends on nonWebMain, not only its targets
+                group("ios") {
+                    withIos()
+                }
             }
         }
     }
@@ -124,8 +134,15 @@ kotlin {
             }
         }
 
+        val nonWebMain by getting {
+            dependencies {
+                implementation(libs.okio)
+            }
+        }
+
         val androidMain by getting {
             dependencies {
+                implementation(libs.sqldelight.android.driver)
                 implementation("androidx.activity:activity-compose:1.10.1")
                 implementation("androidx.core:core-ktx:1.16.0")
                 implementation(libs.ktor.client.okhttp)
@@ -142,6 +159,7 @@ kotlin {
 
         val desktopMain by getting {
             dependencies {
+                implementation(libs.sqldelight.sqlite.driver)
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutinesSwing)
                 implementation(libs.ktor.client.okhttp)
@@ -189,6 +207,7 @@ kotlin {
         val commonTest by getting {
             dependencies {
                 implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
             }
         }
 
@@ -205,6 +224,7 @@ kotlin {
 
         val iosMain by getting {
             dependencies {
+                implementation(libs.sqldelight.native.driver)
                 implementation(libs.firebase.analytics)
 
                 implementation(libs.connectivity.http)
@@ -253,6 +273,14 @@ android {
             ndk {
                 debugSymbolLevel = "FULL"
             }
+        }
+    }
+}
+
+sqldelight {
+    databases {
+        create("AppDatabase") {
+            packageName.set("vm.words.ua.database")
         }
     }
 }

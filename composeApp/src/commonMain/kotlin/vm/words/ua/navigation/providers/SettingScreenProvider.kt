@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.ScreenProvider
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.settings.ui.screen.OfflineSettingsScreen
 import vm.words.ua.settings.ui.screen.ProfileScreen
 import vm.words.ua.settings.ui.screen.SettingScreen
 import vm.words.ua.settings.ui.screen.SoundSettingsScreen
@@ -30,6 +31,10 @@ class SettingScreenProvider : ScreenProvider {
 
             Screen.SoundSettings.route -> {
                 SoundSettingsScreen(navController = navController)
+            }
+
+            Screen.OfflineSettings.route -> {
+                OfflineSettingsScreen(navController = navController)
             }
 
             else -> {

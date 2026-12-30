@@ -22,7 +22,8 @@ private val noInternetSupportRoutes = setOf(
     Screen.Settings,
     Screen.PlayList,
     Screen.PlayListFilter,
-    Screen.Theme
+    Screen.Theme,
+    Screen.OfflineSettings
 ).map { it.route }
 
 private val noHomeBtmSupportRoutes = setOf(

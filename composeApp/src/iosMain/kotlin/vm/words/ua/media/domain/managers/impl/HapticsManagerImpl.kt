@@ -1,6 +1,7 @@
 package vm.words.ua.media.domain.managers.impl
 
 import platform.UIKit.*
+import platform.UIKit.UIUserInterfaceIdiomPhone
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import vm.words.ua.media.domain.managers.HapticsManager
@@ -14,7 +15,7 @@ import vm.words.ua.settings.domain.models.enums.VibrationStrength
 actual class HapticsManagerImpl actual constructor() : HapticsManager {
 
     override val isSupported: Boolean
-        get() = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiom.UIUserInterfaceIdiomPhone
+        get() = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone
 
     override fun perform(effect: HapticEffect, strength: VibrationStrength) {
         if (!isSupported) {
