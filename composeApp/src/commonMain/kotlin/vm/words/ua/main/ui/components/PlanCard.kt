@@ -22,7 +22,7 @@ private fun planGap(compactStats: Boolean): Dp {
 fun PlanCard(
     details: LearningPlanDetails,
     onOpenPlan: () -> Unit,
-    onFindPlaylists: () -> Unit,
+    onStartLearning: () -> Unit,
     modifier: Modifier = Modifier,
     isWide: Boolean = false,
     compactStats: Boolean = false
@@ -31,7 +31,7 @@ fun PlanCard(
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlanSummary(details, onOpenPlan)
             PlanStats(details, Modifier.height(IntrinsicSize.Min), compact = true)
-            TodayCard(details, onFindPlaylists, isWide)
+            TodayCard(details, onStartLearning, isWide)
         }
         return
     }
@@ -46,7 +46,7 @@ fun PlanCard(
         ) {
             PlanStats(details, Modifier.weight(1f).fillMaxHeight(), compact = compactStats)
             TodayCard(
-                details, onFindPlaylists, isWide,
+                details, onStartLearning, isWide,
                 Modifier.weight(1f).fillMaxHeight(),
                 compact = compactStats
             )

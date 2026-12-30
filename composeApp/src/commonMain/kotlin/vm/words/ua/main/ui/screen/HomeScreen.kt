@@ -102,6 +102,9 @@ fun HomeScreen(
                             isWide = layout.isWide,
                             compactStats = layout.compactStats,
                             onOpenPlan = { navController.navigate(Screen.LeaningPlan) },
+                            onFindWords = { filter ->
+                                navController.navigate(Screen.WordList, filter)
+                            },
                             onFindPlaylists = { filter ->
                                 navController.navigate(Screen.ExplorePlayLists, filter)
                             },

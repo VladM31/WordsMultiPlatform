@@ -90,7 +90,7 @@ private fun phoneTitle(progress: TodayProgress): String {
 @Composable
 internal fun TodayCard(
     details: LearningPlanDetails,
-    onFindPlaylists: () -> Unit,
+    onStartLearning: () -> Unit,
     isWide: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
@@ -100,17 +100,17 @@ internal fun TodayCard(
     val progress = TodayProgress(learned, perDay, details.completedToday || learned >= perDay)
 
     if (!isWide) {
-        PhoneTodayCard(progress, onFindPlaylists, modifier)
+        PhoneTodayCard(progress, onStartLearning, modifier)
         return
     }
-    WideTodayCard(progress, todayCardSpec(compact), onFindPlaylists, modifier)
+    WideTodayCard(progress, todayCardSpec(compact), onStartLearning, modifier)
 }
 
 @Composable
 private fun WideTodayCard(
     progress: TodayProgress,
     spec: TodayCardSpec,
-    onFindPlaylists: () -> Unit,
+    onStartLearning: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = accentColor(progress.isDone)
@@ -145,7 +145,7 @@ private fun WideTodayCard(
                     isDone = progress.isDone,
                     size = rememberIconSize() * spec.buttonScale,
                     iconSize = rememberIconSize() * 0.8f,
-                    onClick = onFindPlaylists,
+                    onClick = onStartLearning,
                 )
             }
             Spacer(Modifier.height(spec.progressTopSpacing))
@@ -165,7 +165,7 @@ private fun WideTodayCard(
 @Composable
 private fun PhoneTodayCard(
     progress: TodayProgress,
-    onFindPlaylists: () -> Unit,
+    onStartLearning: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -202,7 +202,7 @@ private fun PhoneTodayCard(
                 isDone = progress.isDone,
                 size = rememberIconSize(),
                 iconSize = rememberIconSize() * 0.7f,
-                onClick = onFindPlaylists,
+                onClick = onStartLearning,
             )
         }
     }

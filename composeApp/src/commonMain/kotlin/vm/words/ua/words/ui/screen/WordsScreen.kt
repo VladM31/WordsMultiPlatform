@@ -14,6 +14,8 @@ import vm.words.ua.core.ui.components.Items
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.navigation.rememberParam
+import vm.words.ua.words.domain.models.filters.WordFilter
 import vm.words.ua.words.ui.actions.WordsAction
 import vm.words.ua.words.ui.bundles.PinUserWordsBundle
 import vm.words.ua.words.ui.bundles.WordDetailsBundle
@@ -30,6 +32,10 @@ fun WordsScreen(
     val viewModel = rememberInstance<WordsViewModel>()
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
+    val initialFilter = navController.rememberParam<WordFilter>()
+
+    LaunchedEffect(viewModel) { viewModel.sent(WordsAction.Init(initialFilter)) }
+
     val navigateToFilter = remember {
         {
             val bundle = WordFilterBundle(

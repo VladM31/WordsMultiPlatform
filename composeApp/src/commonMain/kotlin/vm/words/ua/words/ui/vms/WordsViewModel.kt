@@ -31,12 +31,11 @@ class WordsViewModel(
     )
     val state: StateFlow<WordsState> = mutableState
 
-    init {
-        loadMore(0)
-    }
+    private var isInitialized = false
 
     fun sent(action: WordsAction) {
         when (action) {
+            is WordsAction.Init -> init(action.filter)
             is WordsAction.SelectWord -> selectWord(action.word)
             is WordsAction.Clear -> clear()
             is WordsAction.LoadMore -> loadMore()
@@ -49,6 +48,18 @@ class WordsViewModel(
 
             is WordsAction.UnselectWord -> unselectWord(action.wordId)
         }
+    }
+
+    private fun init(filter: WordFilter?) {
+        if (isInitialized) {
+            return
+        }
+        isInitialized = true
+        val initial = filter ?: state.value.filter
+        mutableState.value = state.value.copy(
+            filter = initial.copy(userId = state.value.filter.userId)
+        )
+        loadMore(0)
     }
 
     private fun unselectWord(wordId: String) {
