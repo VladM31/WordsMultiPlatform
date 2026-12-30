@@ -21,19 +21,20 @@ internal fun OfflineCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val style = rememberOfflineStyle()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = OfflineStyle.CardShape,
+        shape = style.cardShape,
         color = AppTheme.SecondaryBack,
         border = BorderStroke(1.dp, AppTheme.PrimaryColor.copy(alpha = OfflineStyle.LINE_ALPHA))
     ) {
-        Column(modifier = Modifier.padding(OfflineStyle.CardPadding)) {
+        Column(modifier = Modifier.padding(style.cardPadding)) {
             Text(
                 text = title.uppercase(),
                 color = AppTheme.PrimaryColor,
-                fontSize = OfflineStyle.SectionFontSize,
+                fontSize = style.hintFontSize,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = OfflineStyle.SectionLetterSpacing
+                letterSpacing = style.sectionLetterSpacing
             )
             content()
         }

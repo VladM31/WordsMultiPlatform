@@ -1,17 +1,7 @@
 package vm.words.ua.settings.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,13 +10,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,20 +26,13 @@ import vm.words.ua.media.domain.models.enums.HapticEvent
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.settings.domain.models.OfflineSettings
 import vm.words.ua.settings.ui.actions.OfflineSettingsAction
-import vm.words.ua.settings.ui.components.offline.OfflineCard
-import vm.words.ua.settings.ui.components.offline.OfflineDialog
-import vm.words.ua.settings.ui.components.offline.OfflineDivider
-import vm.words.ua.settings.ui.components.offline.OfflineFilledButton
-import vm.words.ua.settings.ui.components.offline.OfflineOutlinedButton
-import vm.words.ua.settings.ui.components.offline.OfflineSettingRow
-import vm.words.ua.settings.ui.components.offline.OfflineStyle
+import vm.words.ua.settings.ui.components.offline.*
 import vm.words.ua.settings.ui.states.OfflineSettingsState
 import vm.words.ua.settings.ui.vm.OfflineSettingsViewModel
 import kotlin.math.roundToInt
 
 private val ContentMaxWidth = 1200.dp
 private val SideColumnWidth = 400.dp
-private val UsageRowPadding = 13.dp
 private val PhoneMargin = 20.dp
 private val TabletMargin = 32.dp
 private val DesktopMargin = 40.dp
@@ -107,6 +84,8 @@ internal fun OfflineSettingsContent(
 ) {
     var isClearRequested by remember { mutableStateOf(false) }
 
+    val style = rememberOfflineStyle()
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val margin = screenMargin(maxWidth)
         val isDesktop = isDesktopWidth(maxWidth)
@@ -134,7 +113,7 @@ internal fun OfflineSettingsContent(
             contentAlignment = Alignment.TopCenter
         ) {
             val contentModifier = Modifier
-                .padding(horizontal = margin, vertical = OfflineStyle.SmallSpacing)
+                .padding(horizontal = margin, vertical = style.smallSpacing)
                 .widthIn(max = ContentMaxWidth)
                 .fillMaxWidth()
             when {
@@ -169,7 +148,8 @@ private fun PhoneLayout(
     actions: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)) {
+    val style = rememberOfflineStyle()
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(style.spacing)) {
         settings(Modifier)
         device(Modifier)
         actions(Modifier)
@@ -183,11 +163,12 @@ private fun TabletLayout(
     actions: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)) {
+    val style = rememberOfflineStyle()
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(style.spacing)) {
         settings(Modifier)
-        Row(horizontalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(style.spacing)) {
             device(Modifier.weight(1f))
-            actions(Modifier.weight(1f).padding(top = OfflineStyle.SmallSpacing / 2))
+            actions(Modifier.weight(1f).padding(top = style.smallSpacing / 2))
         }
     }
 }
@@ -199,11 +180,12 @@ private fun DesktopLayout(
     actions: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)) {
+    val style = rememberOfflineStyle()
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(style.spacing)) {
         settings(Modifier.weight(1f))
         Column(
             modifier = Modifier.width(SideColumnWidth),
-            verticalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)
+            verticalArrangement = Arrangement.spacedBy(style.spacing)
         ) {
             device(Modifier)
             actions(Modifier)
@@ -218,6 +200,7 @@ private fun SettingsCard(
     onAction: (OfflineSettingsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val style = rememberOfflineStyle()
     val settings = state.settings
     val enabled = !state.isBusy
 
@@ -256,21 +239,21 @@ private fun SettingsCard(
         )
         OfflineDivider()
         Row(
-            modifier = Modifier.padding(top = OfflineStyle.CardPadding),
-            horizontalArrangement = Arrangement.spacedBy(OfflineStyle.SmallSpacing),
+            modifier = Modifier.padding(top = style.cardPadding),
+            horizontalArrangement = Arrangement.spacedBy(style.smallSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = AppTheme.PrimaryColor,
-                modifier = Modifier.size(OfflineStyle.IconSize)
+                modifier = Modifier.size(style.iconSize)
             )
             Text(
                 text = "Opened playlists are saved on this device. " +
                     "The ones opened longest ago are removed first.",
                 color = AppTheme.SecondaryText,
-                fontSize = OfflineStyle.HintFontSize
+                fontSize = style.hintFontSize
             )
         }
     }
@@ -289,16 +272,17 @@ private fun DeviceCard(state: OfflineSettingsState, modifier: Modifier = Modifie
 
 @Composable
 private fun UsageRow(title: String, value: String, modifier: Modifier = Modifier) {
+    val style = rememberOfflineStyle()
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = UsageRowPadding),
+        modifier = modifier.fillMaxWidth().padding(vertical = style.usageRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = title, color = AppTheme.SecondaryText, fontSize = OfflineStyle.ControlFontSize)
+        Text(text = title, color = AppTheme.SecondaryText, fontSize = style.controlFontSize)
         Text(
             text = value,
             color = AppTheme.PrimaryText,
-            fontSize = OfflineStyle.ValueFontSize,
+            fontSize = style.valueFontSize,
             fontWeight = FontWeight.Bold
         )
     }
@@ -311,7 +295,8 @@ private fun Actions(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(OfflineStyle.SmallSpacing)) {
+    val style = rememberOfflineStyle()
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(style.smallSpacing)) {
         OfflineFilledButton(
             text = "Sync now",
             icon = Icons.Outlined.Sync,

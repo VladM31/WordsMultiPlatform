@@ -7,26 +7,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import vm.words.ua.core.ui.AppTheme
-
-private val ContentPadding = 16.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +27,7 @@ internal fun <T> OfflineSelect(
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+    val style = rememberOfflineStyle()
 
     ExposedDropdownMenuBox(
         expanded = isExpanded,
@@ -48,17 +37,17 @@ internal fun <T> OfflineSelect(
         Row(
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled)
-                .height(OfflineStyle.FieldHeight)
+                .height(style.fieldHeight)
                 .alpha(if (enabled) 1f else OfflineStyle.DISABLED_ALPHA)
-                .clip(OfflineStyle.ControlShape)
-                .border(OfflineStyle.BorderWidth, AppTheme.PrimaryColor, OfflineStyle.ControlShape)
-                .padding(horizontal = ContentPadding),
+                .clip(style.controlShape)
+                .border(OfflineStyle.BORDER_WIDTH, AppTheme.PrimaryColor, style.controlShape)
+                .padding(horizontal = style.rowPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = label(selected),
                 color = AppTheme.PrimaryColor,
-                fontSize = OfflineStyle.ControlFontSize,
+                fontSize = style.controlFontSize,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
@@ -66,7 +55,7 @@ internal fun <T> OfflineSelect(
                 imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = AppTheme.PrimaryColor,
-                modifier = Modifier.size(OfflineStyle.IconSize)
+                modifier = Modifier.size(style.iconSize)
             )
         }
         ExposedDropdownMenu(
@@ -80,7 +69,7 @@ internal fun <T> OfflineSelect(
                         Text(
                             text = label(option),
                             color = AppTheme.PrimaryColor,
-                            fontSize = OfflineStyle.ControlFontSize
+                            fontSize = style.controlFontSize
                         )
                     },
                     onClick = {

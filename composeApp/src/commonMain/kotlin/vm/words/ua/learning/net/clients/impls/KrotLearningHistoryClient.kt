@@ -9,7 +9,6 @@ import io.ktor.http.headers
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.core.net.responds.PagedRespond
 import vm.words.ua.learning.net.clients.LearningHistoryClient
-import vm.words.ua.learning.net.responds.CountLearningHistoryResponse
 import vm.words.ua.learning.net.responds.LearningHistoryResponse
 import vm.words.ua.learning.net.responds.StatisticsLearningHistoryResponse
 
@@ -41,12 +40,6 @@ class KrotLearningHistoryClient(
             query.forEach { (key, value) ->
                 parameter(key, value)
             }
-        }.body()
-    }
-
-    override suspend fun getCount(token: String): PagedRespond<CountLearningHistoryResponse> {
-        return client.get("$baseUrl/count") {
-            headers { header("Authorization", "Bearer $token") }
         }.body()
     }
 }

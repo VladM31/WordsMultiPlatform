@@ -1,21 +1,12 @@
 package vm.words.ua.settings.ui.components.offline
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import vm.words.ua.core.ui.AppTheme
-
-private val DialogMaxWidth = 360.dp
 
 /** A message with its buttons, which share the width equally when each takes a weight. */
 @Composable
@@ -25,20 +16,21 @@ internal fun OfflineDialog(
     modifier: Modifier = Modifier,
     buttons: @Composable RowScope.() -> Unit,
 ) {
+    val style = rememberOfflineStyle()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = modifier.widthIn(max = DialogMaxWidth).fillMaxWidth(),
-            shape = OfflineStyle.CardShape,
+            modifier = modifier.widthIn(max = style.dialogMaxWidth).fillMaxWidth(),
+            shape = style.cardShape,
             color = AppTheme.SecondaryBack
         ) {
             Column(
-                modifier = Modifier.padding(OfflineStyle.Spacing),
-                verticalArrangement = Arrangement.spacedBy(OfflineStyle.Spacing)
+                modifier = Modifier.padding(style.spacing),
+                verticalArrangement = Arrangement.spacedBy(style.spacing)
             ) {
-                Text(text = message, color = AppTheme.PrimaryText, fontSize = OfflineStyle.TitleFontSize)
+                Text(text = message, color = AppTheme.PrimaryText, fontSize = style.controlFontSize)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(OfflineStyle.SmallSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(style.smallSpacing),
                     content = buttons
                 )
             }

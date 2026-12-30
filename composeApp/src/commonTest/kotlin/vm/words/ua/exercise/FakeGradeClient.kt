@@ -4,18 +4,15 @@ import vm.words.ua.playlist.domain.models.filters.DeletePlayListFilter
 import vm.words.ua.playlist.domain.models.filters.PlayListCountFilter
 import vm.words.ua.playlist.domain.models.filters.PlayListFilter
 import vm.words.ua.playlist.net.clients.PlayListClient
-import vm.words.ua.playlist.net.requests.AssignPlayListsRequest
-import vm.words.ua.playlist.net.requests.PlayListGradeRequest
-import vm.words.ua.playlist.net.requests.PublicPlayListCountRequest
-import vm.words.ua.playlist.net.requests.PublicPlayListGetRequest
-import vm.words.ua.playlist.net.requests.SavePlayListRequest
-import vm.words.ua.playlist.net.requests.UpdatePlayListRequest
+import vm.words.ua.playlist.net.requests.*
 
 /** A playlist server that only takes grades. */
 class FakeGradeClient : PlayListClient {
     val sent = mutableListOf<PlayListGradeRequest>()
+    var failure: Exception? = null
 
     override suspend fun updateGrades(token: String, grades: List<PlayListGradeRequest>) {
+        failure?.let { throw it }
         sent += grades
     }
 

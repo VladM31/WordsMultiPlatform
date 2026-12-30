@@ -1,8 +1,6 @@
 package vm.words.ua.exercise
 
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.*
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.serialization.encodeToString
@@ -93,6 +91,31 @@ class ExerciseOutboxSyncTest {
 
         assertEquals(listOf("start t", "words t 1", "end t"), server.calls)
         assertEquals(0, outbox.unsentCount())
+    }
+
+    @Test
+    fun triesAgainWhenTheHostIsNotYetResolved() = runTest {
+        val outbox = outbox()
+        server.failures["words"] = IllegalStateException("unknown host")
+        outbox.word("t")
+        runCurrent()
+
+        server.failures.clear()
+        advanceTimeBy(4_000)
+
+        assertEquals(listOf("words t 1"), server.calls)
+    }
+
+    @Test
+    fun sendsTheResultsWhileTheGradesFail() = runTest {
+        val outbox = outbox()
+        grades.failure = IllegalStateException("timeout")
+        outbox.add(ExerciseEventType.GRADE, "t", Json.encodeToString(PlayListGradeRequest("user-word", 1)))
+        outbox.word("t")
+        advanceUntilIdle()
+
+        assertEquals(listOf("words t 1"), server.calls)
+        assertEquals(1, outbox.unsentCount())
     }
 
     @Test

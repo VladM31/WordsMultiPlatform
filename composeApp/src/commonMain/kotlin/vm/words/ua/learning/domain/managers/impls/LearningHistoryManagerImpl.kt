@@ -4,9 +4,11 @@ import kotlinx.datetime.LocalDate
 import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.domain.models.PagedModels
 import vm.words.ua.learning.domain.managers.LearningHistoryManager
-import vm.words.ua.learning.domain.models.*
+import vm.words.ua.learning.domain.models.LearningHistory
+import vm.words.ua.learning.domain.models.LearningHistoryFilter
+import vm.words.ua.learning.domain.models.StatisticsLearningHistory
+import vm.words.ua.learning.domain.models.StatisticsLearningHistoryFilter
 import vm.words.ua.learning.net.clients.LearningHistoryClient
-import vm.words.ua.learning.net.responds.CountLearningHistoryResponse
 import vm.words.ua.learning.net.responds.LearningHistoryResponse
 import vm.words.ua.learning.net.responds.StatisticsLearningHistoryResponse
 
@@ -30,10 +32,6 @@ class LearningHistoryManagerImpl(
         return PagedModels.of(respond) { it.toModel() }
     }
 
-    override suspend fun getCount(): PagedModels<CountLearningHistory> {
-        return PagedModels.of(client.getCount(token)) { it.toModel() }
-    }
-
     private fun LearningHistoryResponse.toModel(): LearningHistory {
         return LearningHistory(
             id = id,
@@ -53,13 +51,6 @@ class LearningHistoryManagerImpl(
             count = count,
             grades = grades,
             date = LocalDate.parse(date),
-            type = type
-        )
-    }
-
-    private fun CountLearningHistoryResponse.toModel(): CountLearningHistory {
-        return CountLearningHistory(
-            count = count,
             type = type
         )
     }

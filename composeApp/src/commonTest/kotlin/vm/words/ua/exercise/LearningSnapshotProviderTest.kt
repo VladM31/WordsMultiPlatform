@@ -3,52 +3,44 @@ package vm.words.ua.exercise
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import vm.words.ua.core.domain.models.enums.Language
-import vm.words.ua.core.net.responds.PagedRespond
 import vm.words.ua.exercise.domain.managers.LearningSnapshotStore
 import vm.words.ua.exercise.domain.managers.impls.LearningSnapshotProvider
 import vm.words.ua.exercise.domain.models.data.LearningSnapshot
-import vm.words.ua.learning.net.clients.LearningHistoryClient
+import vm.words.ua.learning.domain.models.enums.LearningHistoryType
 import vm.words.ua.learning.net.clients.LearningPlanClient
 import vm.words.ua.learning.net.requests.LearningPlanRequest
-import vm.words.ua.learning.net.responds.CountLearningHistoryResponse
-import vm.words.ua.learning.net.responds.LearningPlanResponse
+import vm.words.ua.learning.net.responds.LearningPlanDetailsResponse
+import vm.words.ua.learning.net.responds.LearningProgressResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LearningSnapshotProviderTest {
 
-    private val plan = LearningPlanResponse(
+    private val details = LearningPlanDetailsResponse(
         wordsPerDay = 5,
         nativeLang = Language.entries.first(),
         learningLang = Language.entries.last(),
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
+        progress = LearningProgressResponse(createdTotal = 7, repeatedTotal = 3),
     )
     private var isOnline = true
 
     private val plans = object : LearningPlanClient {
-        override suspend fun getPlan(token: String): LearningPlanResponse {
-            check(isOnline) { "no network" }
-            return plan
-        }
+        override suspend fun getPlan(token: String) = error("not used")
 
-        override suspend fun getPlanDetails(token: String, zoneId: String, utcOffsetMinutes: Int) = error("not used")
+        override suspend fun getPlanDetails(
+            token: String,
+            zoneId: String,
+            utcOffsetMinutes: Int
+        ): LearningPlanDetailsResponse {
+            check(isOnline) { "no network" }
+            return details
+        }
 
         override suspend fun createPlan(token: String, learningPlan: LearningPlanRequest) = error("not used")
 
         override suspend fun updatePlan(token: String, learningPlan: LearningPlanRequest) = Unit
-    }
-
-    private val history = object : LearningHistoryClient {
-        override suspend fun getLearningHistory(token: String, query: Map<String, String>) = error("not used")
-
-        override suspend fun getLearningHistoryStatistic(token: String, query: Map<String, String>) =
-            error("not used")
-
-        override suspend fun getCount(token: String): PagedRespond<CountLearningHistoryResponse> {
-            check(isOnline) { "no network" }
-            error("the counts are not a part of this test")
-        }
     }
 
     private val store = object : LearningSnapshotStore {
@@ -66,14 +58,20 @@ class LearningSnapshotProviderTest {
     }
 
     private val user = FakeUser()
-    private val provider = LearningSnapshotProvider(plans, history, user, store)
+    private val provider = LearningSnapshotProvider(plans, user, store)
 
     @Test
-    fun usesTheSavedPlanWithoutNetwork() = runTest {
+    fun usesTheSavedPlanAndCountsWithoutNetwork() = runTest {
         provider.load()
         isOnline = false
 
-        assertEquals(plan, provider.load().plan)
+        val snapshot = provider.load()
+
+        assertEquals(details.wordsPerDay, snapshot.plan?.wordsPerDay)
+        assertEquals(
+            mapOf(LearningHistoryType.CREATE to 7, LearningHistoryType.UPDATE to 3),
+            snapshot.counts
+        )
     }
 
     @Test
