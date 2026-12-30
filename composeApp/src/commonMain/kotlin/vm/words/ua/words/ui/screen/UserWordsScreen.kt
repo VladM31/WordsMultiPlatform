@@ -15,6 +15,7 @@ import vm.words.ua.core.ui.components.AppToolBar
 import vm.words.ua.core.ui.components.ErrorMessageBox
 import vm.words.ua.core.ui.components.Items
 import vm.words.ua.di.rememberInstance
+import vm.words.ua.exercise.ui.bundles.ExerciseSelectionBundle
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.playlist.ui.components.SelectPlayListDialog
@@ -150,7 +151,17 @@ fun UserWordsScreen(
             SelectionBottomMenu(
                 onUnselect = { viewModel.sent(UserWordsAction.Clear) },
                 onApply = { showPlayListSelector = true },
-                applyLabel = "Apply(${state.selectedWords.size})",
+                applyLabel = "To playlist",
+                selectedCount = state.selectedWords.size,
+                onPlay = {
+                    navController.navigate(
+                        Screen.ExerciseSelection,
+                        ExerciseSelectionBundle(
+                            playListId = null,
+                            words = state.selectedWords.values.toList()
+                        )
+                    )
+                },
                 enableShowBtn = true,
                 onShow = { viewModel.sent(UserWordsAction.ShowWordsDialog) }
             )
