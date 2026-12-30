@@ -9,6 +9,7 @@ sealed interface WordEditAction {
     data class Init(val userWord: UserWord) : WordEditAction
     data object Save : WordEditAction
     data object PlaySound : WordEditAction
+    data object Translate : WordEditAction
 
     data class SetOriginal(val value: String) : WordEditAction
     data class SetLang(val value: Language) : WordEditAction

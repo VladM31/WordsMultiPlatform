@@ -6,6 +6,7 @@ import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.core.ui.states.EndetableState
 import vm.words.ua.core.ui.states.ErrorableState
+import vm.words.ua.features.translation.domain.models.TranslationUsage
 
 data class DefaultAddWordState(
     val originalWord: String = "",
@@ -23,5 +24,11 @@ data class DefaultAddWordState(
     val isPlaying: Boolean = false,
     override val errorMessage: ErrorMessage? = null,
     override val isEnd: Boolean = false,
-    val isInited: Boolean = false
-) : EndetableState, ErrorableState
+    val isInited: Boolean = false,
+    val isTranslating: Boolean = false,
+    val translationUsage: TranslationUsage? = null
+) : EndetableState, ErrorableState {
+
+    val canTranslate: Boolean
+        get() = originalWord.isNotBlank() && language != translationLanguage && isTranslating.not()
+}

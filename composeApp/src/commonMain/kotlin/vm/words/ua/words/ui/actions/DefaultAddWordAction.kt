@@ -9,6 +9,7 @@ import vm.words.ua.words.ui.bundles.DefaultAddWordBundle
 sealed interface DefaultAddWordAction {
     data object Add : DefaultAddWordAction
     data object PlaySound : DefaultAddWordAction
+    data object Translate : DefaultAddWordAction
 
     data class SetOriginalLang(val language: Language) : DefaultAddWordAction
     data class SetTranslationLanguage(val language: Language) : DefaultAddWordAction

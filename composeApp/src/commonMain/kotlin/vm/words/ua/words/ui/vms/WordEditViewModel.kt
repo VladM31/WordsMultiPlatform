@@ -12,6 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.features.translation.domain.managers.TranslationManager
+import vm.words.ua.features.translation.domain.mappers.TRANSLATION_FAILED_MESSAGE
+import vm.words.ua.features.translation.domain.mappers.toMessage
+import vm.words.ua.features.translation.domain.models.TranslationResult
 import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
 import vm.words.ua.media.domain.models.enums.HapticEvent
@@ -28,6 +32,7 @@ class WordEditViewModel(
     private val subscribeCacheManager: SubscribeCacheManager,
     private val soundManager: SoundManager,
     private val hapticFeedbackManager: HapticFeedbackManager,
+    private val translationManager: TranslationManager,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(WordEditState())
@@ -41,6 +46,7 @@ class WordEditViewModel(
         when (action) {
             is WordEditAction.Init -> handleInit(action)
             is WordEditAction.Save -> handleSave()
+            is WordEditAction.Translate -> translate()
             is WordEditAction.SetOriginal -> mutableState.update {
                 it.copy(original = action.value, originalError = validateOriginal(action.value))
             }
@@ -67,6 +73,57 @@ class WordEditViewModel(
             }
         }
     }
+
+    private fun translate() {
+        val requested = state.value
+        if (requested.canTranslate.not()) {
+            return
+        }
+        // the previous error is dropped, so the same message is shown again after the next attempt
+        mutableState.update { it.copy(isTranslating = true, errorMessage = null) }
+
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                val result = translationManager.translate(
+                    text = requested.original,
+                    from = requested.lang,
+                    to = requested.translateLang,
+                )
+                mutableState.update { it.withTranslation(requested, result) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("WordEditViewModel - translate: ${e.message}")
+                mutableState.update {
+                    it.copy(isTranslating = false, errorMessage = ErrorMessage(TRANSLATION_FAILED_MESSAGE))
+                }
+            }
+        }
+    }
+
+    private fun WordEditState.withTranslation(
+        requested: WordEditState,
+        result: TranslationResult,
+    ): WordEditState = when (result) {
+        is TranslationResult.LimitReached -> copy(
+            isTranslating = false,
+            errorMessage = ErrorMessage(result.toMessage()),
+        )
+
+        is TranslationResult.Success -> {
+            // the answer is outdated if the source was edited while the request was running
+            val text = result.text.takeIf { isSameSource(requested) } ?: translate
+            copy(
+                isTranslating = false,
+                translationUsage = result.usage,
+                translate = text,
+                translateError = validateTranslate(text),
+            )
+        }
+    }
+
+    private fun WordEditState.isSameSource(other: WordEditState): Boolean =
+        original == other.original && lang == other.lang && translateLang == other.translateLang
 
     private fun handlePlay() {
         val soundFile = mutableState.value.sound ?: return

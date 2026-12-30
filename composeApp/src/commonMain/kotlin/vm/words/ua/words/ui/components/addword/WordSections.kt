@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.words.ui.actions.DefaultAddWordAction
+import vm.words.ua.words.ui.components.TranslateRow
 import vm.words.ua.words.ui.states.DefaultAddWordState
 
 private val FIELD_GAP = 10.dp
@@ -43,6 +44,12 @@ internal fun WordSections(
                 spec = spec,
                 onWordChange = { onAction(DefaultAddWordAction.SetTranslation(it)) },
                 onLanguageChange = { onAction(DefaultAddWordAction.SetTranslationLanguage(it)) },
+            )
+            TranslateRow(
+                isEnabled = state.canTranslate,
+                isTranslating = state.isTranslating,
+                usage = state.translationUsage,
+                onTranslate = { onAction(DefaultAddWordAction.Translate) },
             )
         }
         FormSection(title = "Details") {

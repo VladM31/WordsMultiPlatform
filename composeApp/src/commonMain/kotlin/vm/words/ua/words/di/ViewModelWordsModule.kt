@@ -61,7 +61,8 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
             wordManager = instance(),
             subscribeCacheManager = instance(),
             soundManager = instance(),
-            hapticFeedbackManager = instance()
+            hapticFeedbackManager = instance(),
+            translationManager = instance()
         )
     }
 
@@ -70,7 +71,12 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
             userWordManager = instance(),
             subscribeCacheManager = instance(),
             soundManager = instance(),
-            hapticFeedbackManager = instance()
+            hapticFeedbackManager = instance(),
+            translationManager = instance()
         )
+    }
+
+    bind<TextTranslationViewModel>() with factory {
+        TextTranslationViewModel(translationManager = instance())
     }
 }

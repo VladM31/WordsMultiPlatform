@@ -12,6 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vm.words.ua.core.domain.models.ByteContent
 import vm.words.ua.core.ui.models.ErrorMessage
+import vm.words.ua.features.translation.domain.managers.TranslationManager
+import vm.words.ua.features.translation.domain.mappers.TRANSLATION_FAILED_MESSAGE
+import vm.words.ua.features.translation.domain.mappers.toMessage
+import vm.words.ua.features.translation.domain.models.TranslationResult
 import vm.words.ua.media.domain.managers.HapticFeedbackManager
 import vm.words.ua.media.domain.managers.SoundManager
 import vm.words.ua.media.domain.models.enums.HapticEvent
@@ -30,7 +34,8 @@ class DefaultAddWordViewModel(
     private val wordManager: UserWordManager,
     private val subscribeCacheManager: SubscribeCacheManager,
     private val soundManager: SoundManager,
-    private val hapticFeedbackManager: HapticFeedbackManager
+    private val hapticFeedbackManager: HapticFeedbackManager,
+    private val translationManager: TranslationManager
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(DefaultAddWordState())
@@ -72,6 +77,7 @@ class DefaultAddWordViewModel(
 
         when (action) {
             is DefaultAddWordAction.Add -> handleAdd()
+            is DefaultAddWordAction.Translate -> translate()
             is DefaultAddWordAction.SetOriginalLang -> setLanguage(action)
             is DefaultAddWordAction.SetTranslationLanguage -> setTranslationLanguage(action)
             is DefaultAddWordAction.SetOriginalWord -> setWord(action)
@@ -160,6 +166,55 @@ class DefaultAddWordViewModel(
             }
         }
     }
+
+    private fun translate() {
+        val requested = state.value
+        if (requested.canTranslate.not()) {
+            return
+        }
+        // the previous error is dropped, so the same message is shown again after the next attempt
+        mutableState.update { it.copy(isTranslating = true, errorMessage = null) }
+
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                val result = translationManager.translate(
+                    text = requested.originalWord,
+                    from = requested.language,
+                    to = requested.translationLanguage
+                )
+                mutableState.update { it.withTranslation(requested, result) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("DefaultAddWordViewModel - translate: ${e.message}")
+                mutableState.update {
+                    it.copy(isTranslating = false, errorMessage = ErrorMessage(TRANSLATION_FAILED_MESSAGE))
+                }
+            }
+        }
+    }
+
+    private fun DefaultAddWordState.withTranslation(
+        requested: DefaultAddWordState,
+        result: TranslationResult
+    ): DefaultAddWordState = when (result) {
+        is TranslationResult.LimitReached -> copy(
+            isTranslating = false,
+            errorMessage = ErrorMessage(result.toMessage())
+        )
+
+        is TranslationResult.Success -> copy(
+            isTranslating = false,
+            translationUsage = result.usage,
+            // the answer is outdated if the source was edited while the request was running
+            translation = result.text.takeIf { isSameSource(requested) } ?: translation
+        )
+    }
+
+    private fun DefaultAddWordState.isSameSource(other: DefaultAddWordState): Boolean =
+        originalWord == other.originalWord &&
+                language == other.language &&
+                translationLanguage == other.translationLanguage
 
     private fun setLanguage(action: DefaultAddWordAction.SetOriginalLang) {
         mutableState.value = mutableState.value.copy(language = action.language)

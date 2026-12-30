@@ -34,6 +34,7 @@ import vm.words.ua.words.ui.bundles.ReloadWordDetailsBundle
 import vm.words.ua.words.ui.bundles.WordEditBundle
 import vm.words.ua.words.ui.components.SelectImageMenu
 import vm.words.ua.words.ui.components.SelectSoundMenu
+import vm.words.ua.words.ui.components.TranslateRow
 import vm.words.ua.words.ui.states.WordEditState
 import vm.words.ua.words.ui.vms.WordEditViewModel
 
@@ -243,6 +244,13 @@ private fun MainFields(
             readOnly = !isEditable,
             error = state.translateError,
             onValueChange = { viewModel.sent(WordEditAction.SetTranslate(it)) }
+        )
+
+        TranslateRow(
+            isEnabled = state.canTranslate,
+            isTranslating = state.isTranslating,
+            usage = state.translationUsage,
+            onTranslate = { viewModel.sent(WordEditAction.Translate) },
         )
 
         SingleSelectInput(

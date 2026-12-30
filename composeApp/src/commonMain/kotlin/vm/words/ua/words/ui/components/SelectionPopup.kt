@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,11 +34,12 @@ import vm.words.ua.core.ui.AppTheme
 import vm.words.ua.core.utils.rememberLabelFontSize
 
 private const val MAX_QUERY_LENGTH = 50
+private const val MAX_TRANSLATION_LENGTH = 1000
 
 internal fun TextRange.collapsed(): TextRange = TextRange(max)
 
 /**
- * "Find | Copy" menu above the selected part of a text field; below it when there is no room.
+ * "Find | Translate | Copy" menu above the selected part of a text field; below it when there is no room.
  * Must be placed in the same box as the field, at its top-left corner.
  */
 @Composable
@@ -45,6 +47,7 @@ internal fun SelectionPopup(
     value: TextFieldValue,
     layout: TextLayoutResult?,
     onSearch: (String) -> Unit,
+    onTranslate: (String) -> Unit,
     onDone: () -> Unit,
 ) {
     if (layout == null || value.selection.collapsed) {
@@ -56,6 +59,7 @@ internal fun SelectionPopup(
     val target = layout.getBoundingBox(value.selection.min)
     val position = remember(target, gap) { AboveSelectionPosition(target, gap) }
     val query = selected.toQuery()
+    val translatable = selected.toTranslatable()
 
     Popup(popupPositionProvider = position) {
         Surface(
@@ -71,6 +75,12 @@ internal fun SelectionPopup(
                         onSearch(query)
                     })
                 }
+                if (translatable.isNotEmpty()) {
+                    PopupAction("Translate", Icons.Outlined.Translate, onClick = {
+                        onDone()
+                        onTranslate(translatable)
+                    })
+                }
                 PopupAction("Copy", Icons.Outlined.ContentCopy, onClick = {
                     clipboard.setText(AnnotatedString(selected))
                     onDone()
@@ -83,6 +93,11 @@ internal fun SelectionPopup(
 /** The selection without surrounding punctuation; empty when it is too long to be searched. */
 private fun String.toQuery(): String = trim { !it.isLetterOrDigit() }
     .takeIf { it.length <= MAX_QUERY_LENGTH }
+    .orEmpty()
+
+/** The trimmed selection; empty when it is longer than the translation service accepts. */
+private fun String.toTranslatable(): String = trim()
+    .takeIf { it.length <= MAX_TRANSLATION_LENGTH }
     .orEmpty()
 
 @Composable

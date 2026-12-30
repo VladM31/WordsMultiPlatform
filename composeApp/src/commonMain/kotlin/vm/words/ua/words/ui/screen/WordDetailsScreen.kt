@@ -89,11 +89,17 @@ fun WordDetailsScreen(
     }
 
     var lookupQuery by remember { mutableStateOf<String?>(null) }
+    var textToTranslate by remember { mutableStateOf<String?>(null) }
     val source = state.word
     val query = lookupQuery
+    val selectedText = textToTranslate
 
     if (query != null && source != null) {
         WordLookup(query, source, navController, onDismiss = { lookupQuery = null })
+    }
+
+    if (selectedText != null && source != null) {
+        TextTranslation(selectedText, source, onDismiss = { textToTranslate = null })
     }
 
     Box(
@@ -109,7 +115,12 @@ fun WordDetailsScreen(
                 return@Column
             }
 
-            Content(state = state, viewModel = viewModel, onSearch = { lookupQuery = it })
+            Content(
+                state = state,
+                viewModel = viewModel,
+                onSearch = { lookupQuery = it },
+                onTranslate = { textToTranslate = it }
+            )
         }
 
         state.errorMessage?.let { error ->
@@ -123,6 +134,7 @@ private fun Content(
     state: WordDetailsState,
     viewModel: WordDetailsViewModel,
     onSearch: (String) -> Unit,
+    onTranslate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val word = state.word ?: return
@@ -141,6 +153,7 @@ private fun Content(
                 state = state,
                 onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) },
                 onSearch = onSearch,
+                onTranslate = onTranslate,
                 modifier = detailsModifier
             )
         }
@@ -315,6 +328,7 @@ private fun WordDetails(
     state: WordDetailsState,
     onPlaySound: () -> Unit,
     onSearch: (String) -> Unit,
+    onTranslate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -338,7 +352,14 @@ private fun WordDetails(
 
         word.description
             ?.takeIf { it.isNotBlank() }
-            ?.let { DescriptionCard(description = it, onSearch = onSearch, modifier = Modifier.fillMaxWidth()) }
+            ?.let {
+                DescriptionCard(
+                    description = it,
+                    onSearch = onSearch,
+                    onTranslate = onTranslate,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
         LevelAndCategory(word = word)
 

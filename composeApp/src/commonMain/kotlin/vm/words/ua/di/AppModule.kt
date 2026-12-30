@@ -5,6 +5,7 @@ import org.kodein.di.DI
 import vm.words.ua.auth.di.authModules
 import vm.words.ua.core.di.coreModule
 import vm.words.ua.exercise.di.exerciseModule
+import vm.words.ua.features.translation.di.translationModule
 import vm.words.ua.learning.di.learningModule
 import vm.words.ua.media.di.mediaModule
 import vm.words.ua.navigation.di.navigationModule
@@ -23,6 +24,7 @@ val appModules = DI {
     import(newUtilsModule)
     import(authModules)
     import(subscribesModule)
+    import(translationModule)
     import(wordsModule)
     import(learningModule)
     import(exerciseModule)

@@ -42,12 +42,13 @@ private object NoTextToolbar : TextToolbar {
 
 /**
  * Card with a long description that can be collapsed to a few lines.
- * A selected word or phrase gets a popup above it and can be passed to [onSearch].
+ * A selected word or phrase gets a popup above it and can be passed to [onSearch] or [onTranslate].
  */
 @Composable
 fun DescriptionCard(
     description: String,
     onSearch: (String) -> Unit,
+    onTranslate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by remember(description) { mutableStateOf(false) }
@@ -85,6 +86,7 @@ fun DescriptionCard(
                     value = value,
                     layout = layout,
                     onSearch = onSearch,
+                    onTranslate = onTranslate,
                     onDone = { value = value.copy(selection = value.selection.collapsed()) },
                 )
             }

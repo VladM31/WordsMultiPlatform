@@ -10,6 +10,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.ComposeFoundationFlags
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,9 +32,14 @@ import vm.words.ua.core.ui.theme.ThemeManager
 import vm.words.ua.utils.storage.AndroidStorageConfig
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalFoundationApi::class)
     @RequiresApi(Build.VERSION_CODES.R)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The new Compose context menu ignores LocalTextToolbar, so the system menu would cover
+        // the selection popup of the word description. Must be set before the first composition.
+        ComposeFoundationFlags.isNewContextMenuEnabled = false
 
         // Make content draw behind system bars
         WindowCompat.setDecorFitsSystemWindows(window, false)

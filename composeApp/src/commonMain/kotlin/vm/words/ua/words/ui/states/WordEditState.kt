@@ -6,6 +6,7 @@ import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.core.ui.states.EndetableState
 import vm.words.ua.core.ui.states.ErrorableState
+import vm.words.ua.features.translation.domain.models.TranslationUsage
 
 data class WordEditState(
     val id: String = "",
@@ -40,6 +41,8 @@ data class WordEditState(
     val isSubscriptionActive: Boolean = false,
     val isLoading: Boolean = false,
     val isPlaying: Boolean = false,
+    val isTranslating: Boolean = false,
+    val translationUsage: TranslationUsage? = null,
     override val isEnd: Boolean = false,
     override val errorMessage: ErrorMessage? = null,
 ) : EndetableState, ErrorableState {
@@ -48,6 +51,9 @@ data class WordEditState(
         get() = originalError == null && translateError == null &&
                 categoryError == null && descriptionError == null &&
                 original.isNotBlank() && translate.isNotBlank()
+
+    val canTranslate: Boolean
+        get() = isCustomWord && original.isNotBlank() && lang != translateLang && isTranslating.not()
 
     val hasChanges: Boolean
         get() = original != initialOriginal ||
