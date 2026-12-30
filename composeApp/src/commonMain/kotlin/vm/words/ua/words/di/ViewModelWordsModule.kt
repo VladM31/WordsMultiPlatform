@@ -25,6 +25,10 @@ internal val viewModelWordsModule = DI.Module("viewModelWordsModule") {
         )
     }
 
+    bind<WordLookupViewModel>() with factory {
+        WordLookupViewModel(wordManager = instance())
+    }
+
     bind<WordFilterViewModel>() with factory {
         WordFilterViewModel()
     }

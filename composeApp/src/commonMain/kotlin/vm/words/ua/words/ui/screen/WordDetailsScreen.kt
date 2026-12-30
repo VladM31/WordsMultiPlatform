@@ -88,6 +88,14 @@ fun WordDetailsScreen(
         }
     }
 
+    var lookupQuery by remember { mutableStateOf<String?>(null) }
+    val source = state.word
+    val query = lookupQuery
+
+    if (query != null && source != null) {
+        WordLookup(query, source, navController, onDismiss = { lookupQuery = null })
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -101,7 +109,7 @@ fun WordDetailsScreen(
                 return@Column
             }
 
-            Content(state = state, viewModel = viewModel)
+            Content(state = state, viewModel = viewModel, onSearch = { lookupQuery = it })
         }
 
         state.errorMessage?.let { error ->
@@ -114,6 +122,7 @@ fun WordDetailsScreen(
 private fun Content(
     state: WordDetailsState,
     viewModel: WordDetailsViewModel,
+    onSearch: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val word = state.word ?: return
@@ -131,6 +140,7 @@ private fun Content(
                 word = word,
                 state = state,
                 onPlaySound = { viewModel.sent(WordDetailsAction.PlaySound) },
+                onSearch = onSearch,
                 modifier = detailsModifier
             )
         }
@@ -304,6 +314,7 @@ private fun WordDetails(
     word: Word,
     state: WordDetailsState,
     onPlaySound: () -> Unit,
+    onSearch: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -327,7 +338,7 @@ private fun WordDetails(
 
         word.description
             ?.takeIf { it.isNotBlank() }
-            ?.let { DescriptionCard(description = it, modifier = Modifier.fillMaxWidth()) }
+            ?.let { DescriptionCard(description = it, onSearch = onSearch, modifier = Modifier.fillMaxWidth()) }
 
         LevelAndCategory(word = word)
 

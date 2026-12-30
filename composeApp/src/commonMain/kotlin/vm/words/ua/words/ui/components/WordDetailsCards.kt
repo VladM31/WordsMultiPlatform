@@ -13,8 +13,8 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,9 +35,8 @@ private val BadgeShape = RoundedCornerShape(8.dp)
 private const val BORDER_ALPHA = 0.2f
 private const val ON_ACCENT_BADGE_ALPHA = 0.2f
 private const val ACCENT_SELECTION_ALPHA = 0.35f
-private const val COLLAPSED_DESCRIPTION_LINES = 6
 private const val WORD_FONT_SCALE = 1.3
-private const val LINE_HEIGHT_SCALE = 1.2
+internal const val LINE_HEIGHT_SCALE = 1.2
 
 /** Accent card with the original word, its language and an optional play-sound button. */
 @Composable
@@ -198,49 +197,6 @@ fun LastReadDateCard(
     )
 }
 
-/** Card with a long description that can be collapsed to a few lines. */
-@Composable
-fun DescriptionCard(
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    var isExpanded by remember(description) { mutableStateOf(false) }
-    var isOverflowing by remember(description) { mutableStateOf(false) }
-
-    BorderedCard(modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CardLabel(text = "Description")
-            SelectionContainer {
-                Text(
-                    text = description,
-                    color = AppTheme.PrimaryText,
-                    fontSize = rememberLabelFontSize() * 1.15,
-                    lineHeight = rememberLabelFontSize() * 1.15 * LINE_HEIGHT_SCALE,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = {
-                        // Only a collapsed layout can tell whether the text is cut; keep the flag once it is known.
-                        isOverflowing = isOverflowing || it.hasVisualOverflow
-                    }
-                )
-            }
-
-            if (isOverflowing) {
-                TextButton(onClick = { isExpanded = isExpanded.not() }) {
-                    Text(
-                        text = if (isExpanded) "Show less" else "Show more",
-                        color = AppTheme.PrimaryColor,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** Selection on the accent card: the default highlight would blend into its background. */
 @Composable
 private fun AccentSelectionContainer(content: @Composable () -> Unit) {
@@ -254,7 +210,7 @@ private fun AccentSelectionContainer(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BorderedCard(
+internal fun BorderedCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -268,7 +224,7 @@ private fun BorderedCard(
 }
 
 @Composable
-private fun CardLabel(
+internal fun CardLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {

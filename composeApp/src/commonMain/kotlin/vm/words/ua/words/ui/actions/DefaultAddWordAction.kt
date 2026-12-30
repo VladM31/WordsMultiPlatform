@@ -4,6 +4,7 @@ import io.github.vinceglb.filekit.PlatformFile
 import vm.words.ua.core.domain.models.enums.CEFR
 import vm.words.ua.core.domain.models.enums.Language
 import vm.words.ua.words.domain.models.Word
+import vm.words.ua.words.ui.bundles.DefaultAddWordBundle
 
 sealed interface DefaultAddWordAction {
     data object Add : DefaultAddWordAction
@@ -24,5 +25,5 @@ sealed interface DefaultAddWordAction {
     data class SetImage(val image: PlatformFile?) : DefaultAddWordAction
     data class SetSound(val sound: PlatformFile?) : DefaultAddWordAction
 
-    data class Init(val word: Word?) : DefaultAddWordAction
+    data class Init(val word: Word?, val prefill: DefaultAddWordBundle? = null) : DefaultAddWordAction
 }

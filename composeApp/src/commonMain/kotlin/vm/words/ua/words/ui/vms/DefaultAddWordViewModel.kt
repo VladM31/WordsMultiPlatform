@@ -22,6 +22,7 @@ import vm.words.ua.utils.validation.schemes.notBlank
 import vm.words.ua.words.domain.managers.UserWordManager
 import vm.words.ua.words.domain.models.SaveWord
 import vm.words.ua.words.ui.actions.DefaultAddWordAction
+import vm.words.ua.words.ui.bundles.DefaultAddWordBundle
 import vm.words.ua.words.ui.states.DefaultAddWordState
 import vm.words.ua.words.ui.validations.defaultAddWordValidator
 
@@ -199,8 +200,20 @@ class DefaultAddWordViewModel(
         mutableState.value = mutableState.value.copy(image = action.image)
     }
 
+    private fun prefill(bundle: DefaultAddWordBundle?) {
+        if (bundle == null) {
+            return
+        }
+        mutableState.value = state.value.copy(
+            originalWord = bundle.original,
+            language = bundle.language,
+            translationLanguage = bundle.translationLanguage
+        )
+    }
+
     private fun handleInit(action: DefaultAddWordAction.Init) {
         if (action.word == null) {
+            prefill(action.prefill)
             mutableState.value = mutableState.value.copy(isInited = true)
             return
         }

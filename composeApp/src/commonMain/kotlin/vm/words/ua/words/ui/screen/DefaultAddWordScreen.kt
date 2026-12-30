@@ -24,7 +24,9 @@ import vm.words.ua.core.utils.rememberScaleFactor
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
+import vm.words.ua.navigation.rememberParam
 import vm.words.ua.words.ui.actions.DefaultAddWordAction
+import vm.words.ua.words.ui.bundles.DefaultAddWordBundle
 import vm.words.ua.words.ui.components.SelectImageMenu
 import vm.words.ua.words.ui.components.SelectSoundMenu
 import vm.words.ua.words.ui.states.DefaultAddWordState
@@ -49,8 +51,10 @@ fun DefaultAddWordScreen(
         onResult = { file -> viewModel.sent(DefaultAddWordAction.SetSound(file)) }
     )
 
+    val prefill = navController.rememberParam<DefaultAddWordBundle>()
+
     LaunchedEffect(Unit) {
-        viewModel.sent(DefaultAddWordAction.Init(null))
+        viewModel.sent(DefaultAddWordAction.Init(null, prefill))
     }
 
     LaunchedEffect(state.isEnd) {
