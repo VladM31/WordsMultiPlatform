@@ -31,10 +31,25 @@ import androidx.compose.ui.unit.sp
 import vm.words.ua.core.ui.AppColors
 import vm.words.ua.core.utils.getScaleFactor
 import vm.words.ua.core.utils.rememberFontSize
+import vm.words.ua.core.utils.rememberIsWide
 import vm.words.ua.core.utils.toFormatDateTime
 import vm.words.ua.words.domain.models.UserWord
 import vm.words.ua.words.domain.models.Word
 
+
+private const val LONG_TEXT_LENGTH = 14
+private const val LONG_TEXT_SCALE = 0.8f
+
+/** Long words get a slightly smaller font on phones. */
+private fun textScale(text: String, isWide: Boolean): Float {
+    if (isWide) {
+        return 1f
+    }
+    if (text.length <= LONG_TEXT_LENGTH) {
+        return 1f
+    }
+    return LONG_TEXT_SCALE
+}
 
 @Composable
 fun WordItem(
@@ -58,8 +73,10 @@ fun WordItem(
         val textSecondary = AppColors.secondaryText
         val textMuted = AppColors.primaryDisable
 
-        val titleSize = rememberFontSize()
-        val translateSize = titleSize * 0.9
+        val baseSize = rememberFontSize()
+        val isWide = rememberIsWide()
+        val titleSize = baseSize * textScale(word.original, isWide)
+        val translateSize = baseSize * 0.9f * textScale(word.translate, isWide)
         val dateSize = (11 * scaleFactor).sp
         val iconSize = (30 * scaleFactor).dp
         val cardPadding = (16 * scaleFactor).dp
@@ -138,7 +155,7 @@ fun WordItem(
                                 LanguageBadge(
                                     langCode = word.lang.upperShortName,
                                     color = accentPrimary,
-                                    fontSize = titleSize * 0.4
+                                    fontSize = baseSize * 0.4f
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
@@ -159,7 +176,7 @@ fun WordItem(
                                 LanguageBadge(
                                     langCode = word.translateLang.upperShortName,
                                     color = accentSecondary,
-                                    fontSize = translateSize * 0.4
+                                    fontSize = baseSize * 0.36f
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
@@ -177,7 +194,7 @@ fun WordItem(
                                 CategoryChip(
                                     category = category,
                                     accentColor = accentPrimary,
-                                    fontSize = titleSize * 0.7
+                                    fontSize = baseSize * 0.7f
                                 )
                             }
                         }
