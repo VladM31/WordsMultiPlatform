@@ -14,6 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.kodein.di.direct
+import kotlinx.coroutines.launch
+import vm.words.ua.exercise.domain.managers.impls.LearningSnapshotProvider
+import kotlinx.coroutines.CoroutineScope
 import org.kodein.di.instance
 import vm.words.ua.core.config.AppRemoteConfig
 import vm.words.ua.core.domain.managers.UserCacheManager
@@ -27,10 +30,16 @@ import vm.words.ua.navigation.Screen
 import vm.words.ua.navigation.SimpleNavController
 import vm.words.ua.utils.net.managers.ConnectivityManager
 
-/** Sends the results of the exercises left from the previous launches and watches for the network. */
+/**
+ * Sends the results of the exercises left from the previous launches, watches for the network and refreshes
+ * what an exercise needs to start without it.
+ */
 private fun startExerciseSync() {
     val outbox = DiContainer.di.direct.instance<ExerciseOutboxSync>()
     outbox.start(DiContainer.di.direct.instance<ConnectivityManager>().isOnline)
+
+    val learningSnapshotProvider = DiContainer.di.direct.instance<LearningSnapshotProvider>()
+    DiContainer.di.direct.instance<CoroutineScope>("appScope").launch { learningSnapshotProvider.load() }
 }
 
 @Composable

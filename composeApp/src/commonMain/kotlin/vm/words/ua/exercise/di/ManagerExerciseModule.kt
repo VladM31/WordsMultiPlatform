@@ -1,6 +1,9 @@
 package vm.words.ua.exercise.di
 
 import org.kodein.di.DI
+import vm.words.ua.exercise.domain.managers.impls.LearningSnapshotProvider
+import vm.words.ua.exercise.domain.managers.impls.KeyValueLearningSnapshotStore
+import vm.words.ua.exercise.domain.managers.LearningSnapshotStore
 import org.kodein.di.bind
 import org.kodein.di.instance
 import org.kodein.di.singleton
@@ -21,11 +24,20 @@ internal val managerExerciseModule = DI.Module("managerExerciseModule") {
         )
     }
 
+    bind<LearningSnapshotStore>() with singleton { KeyValueLearningSnapshotStore() }
+
+    bind<LearningSnapshotProvider>() with singleton {
+        LearningSnapshotProvider(
+            learningPlanClient = instance(),
+            learningHistoryClient = instance(),
+            userCacheManager = instance(),
+            store = instance()
+        )
+    }
+
     bind<ExerciseStatisticalManager>() with singleton {
         ExerciseStatisticalManagerImpl(
-            learningHistoryClient = instance(),
-            learningPlanClient = instance(),
-            userManager = instance(),
+            learningSnapshotProvider = instance(),
             outbox = instance()
         )
     }

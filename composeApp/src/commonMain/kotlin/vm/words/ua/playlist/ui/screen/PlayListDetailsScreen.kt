@@ -279,9 +279,9 @@ private fun BottomControlPanel(
     modifier: Modifier = Modifier
 ) {
     val hasSelected = selectedWordsCount > 0
-    // Both need the server: unpinning changes the playlist, the training saves its results there
+    // Unpinning changes the playlist on the server; the training works without it and sends its results later
     val canUnpin = hasSelected && !isReadOnly
-    val canPlay = totalWordsCount > 0 && !isReadOnly
+    val canPlay = totalWordsCount > 0
     val iconSize = rememberIconSize()
 
     Surface(

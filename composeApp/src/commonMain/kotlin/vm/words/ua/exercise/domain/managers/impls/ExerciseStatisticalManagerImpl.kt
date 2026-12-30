@@ -6,8 +6,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import vm.words.ua.core.domain.managers.UserCacheManager
-import vm.words.ua.core.utils.toPair
 import vm.words.ua.exercise.domain.managers.ExerciseStatisticalManager
 import vm.words.ua.exercise.domain.models.data.EndExerciseTransaction
 import vm.words.ua.exercise.domain.models.data.StartExerciseTransaction
@@ -18,16 +16,12 @@ import vm.words.ua.exercise.net.responds.EndExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.StartExerciseTransactionRequest
 import vm.words.ua.exercise.net.responds.WordCompletedRequest
 import vm.words.ua.learning.domain.models.enums.LearningHistoryType
-import vm.words.ua.learning.net.clients.LearningHistoryClient
-import vm.words.ua.learning.net.clients.LearningPlanClient
 import vm.words.ua.learning.net.responds.LearningPlanResponse
 import vm.words.ua.playlist.net.requests.PlayListGradeRequest
 
 class ExerciseStatisticalManagerImpl(
     private val outbox: ExerciseOutboxSync,
-    private val userManager: UserCacheManager,
-    private val learningPlanClient: LearningPlanClient,
-    private val learningHistoryClient: LearningHistoryClient
+    private val learningSnapshotProvider: LearningSnapshotProvider
 ) : ExerciseStatisticalManager {
     private val gradeMapper = mapOf(
         Exercise.WORD_BY_TRANSLATES.id to 1L,
@@ -44,14 +38,8 @@ class ExerciseStatisticalManagerImpl(
 
 
     override suspend fun startExercise(data: StartExerciseTransaction) {
-        val request = data.toRequest(
-            plan = runCatching { learningPlanClient.getPlan(userManager.token.value) }.getOrNull(),
-            countMap = runCatching {
-                learningHistoryClient.getCount(userManager.token.value)
-                    .content
-                    .associate { it.type to it.count }
-            }.getOrDefault(emptyMap())
-        )
+        val snapshot = learningSnapshotProvider.load()
+        val request = data.toRequest(plan = snapshot.plan, countMap = snapshot.counts)
         queue(ExerciseEventType.START, data.transactionId, request)
     }
 

@@ -30,7 +30,18 @@ private val noInternetSupportRoutes = setOf(
 /** Work without network from the copies on the device, which the web does not keep. */
 private val savedDataRoutes = setOf(
     Screen.PlayListDetails,
-    Screen.WordDetails
+    Screen.WordDetails,
+    Screen.ExerciseSelection,
+    Screen.WriteByImageAndTranslation,
+    Screen.WriteByImageAndDescription,
+    Screen.LetterMatchByTranslation,
+    Screen.LetterMatchByDescription,
+    Screen.OptionDescriptionByWords,
+    Screen.OptionWordByDescription,
+    Screen.OptionWordByOriginal,
+    Screen.OptionWordByTranslate,
+    Screen.MatchWords,
+    Screen.ExerciseResult
 ).map { it.route }
 
 private val noHomeBtmSupportRoutes = setOf(
