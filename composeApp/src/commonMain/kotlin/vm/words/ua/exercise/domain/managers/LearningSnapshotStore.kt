@@ -8,4 +8,6 @@ interface LearningSnapshotStore {
     fun find(userId: String): LearningSnapshot?
 
     fun save(userId: String, snapshot: LearningSnapshot)
+
+    fun remove(userId: String)
 }

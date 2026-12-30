@@ -26,4 +26,8 @@ internal class KeyValueLearningSnapshotStore : LearningSnapshotStore {
         runCatching { storage.putString(userId, json.encodeToString(snapshot)) }
             .onFailure { it.printStackTrace() }
     }
+
+    override fun remove(userId: String) {
+        runCatching { storage.remove(userId) }.onFailure { it.printStackTrace() }
+    }
 }

@@ -6,8 +6,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vm.words.ua.core.domain.managers.UserCacheManager
+import vm.words.ua.core.domain.usecases.LogoutUseCase
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.learning.domain.managers.LearningPlanManager
 import vm.words.ua.main.ui.actions.HomeAction
@@ -16,7 +18,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class HomeViewModel(
     private val learningPlanManager: LearningPlanManager,
-    private val userCacheManager: UserCacheManager
+    private val userCacheManager: UserCacheManager,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(initialState())
@@ -33,6 +36,33 @@ class HomeViewModel(
             is HomeAction.Refresh -> fetch()
             // init does the first load, so only an already loaded Home is refreshed
             is HomeAction.Resume -> if (state.value.isLoaded) fetch()
+            is HomeAction.Logout -> requestLogout()
+            is HomeAction.ConfirmLogout -> logout()
+            is HomeAction.CancelLogout -> mutableState.update { it.copy(unsentResults = null) }
+        }
+    }
+
+    private fun requestLogout() {
+        if (state.value.isLoggingOut) {
+            return
+        }
+        mutableState.update { it.copy(isLoggingOut = true) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val unsent = logoutUseCase.sendResults()
+            if (unsent > 0) {
+                mutableState.update { it.copy(isLoggingOut = false, unsentResults = unsent) }
+                return@launch
+            }
+            logoutUseCase.execute()
+            mutableState.update { it.copy(isLoggingOut = false) }
+        }
+    }
+
+    private fun logout() {
+        mutableState.update { it.copy(isLoggingOut = true, unsentResults = null) }
+        viewModelScope.launch(Dispatchers.Default) {
+            logoutUseCase.execute()
+            mutableState.update { it.copy(isLoggingOut = false) }
         }
     }
 

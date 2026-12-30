@@ -9,11 +9,8 @@ import androidx.compose.ui.Modifier
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.kodein.di.instance
-import vm.words.ua.core.domain.managers.UserCacheManager
 import vm.words.ua.core.ui.components.NavScaffold
 import vm.words.ua.core.ui.components.SwipeListener
-import vm.words.ua.di.DiContainer
 import vm.words.ua.di.rememberInstance
 import vm.words.ua.main.ui.actions.HomeAction
 import vm.words.ua.main.ui.components.*
@@ -43,7 +40,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val viewModel = rememberInstance<HomeViewModel>()
-    val userCacheManager: UserCacheManager by DiContainer.di.instance()
     val state by viewModel.state.collectAsState()
     // back from the plan screen: pick up the created or changed plan
     LaunchedEffect(viewModel) { viewModel.sent(HomeAction.Resume) }
@@ -98,7 +94,7 @@ fun HomeScreen(
                             initials = state.initials,
                             isWide = layout.isWide,
                             onProfileClick = { navController.navigate(Screen.Profile) },
-                            onLogoutClick = { userCacheManager.clear() }
+                            onLogoutClick = { viewModel.sent(HomeAction.Logout) }
                         )
 
                         HomePlanSection(
@@ -126,6 +122,16 @@ fun HomeScreen(
                 }
             }
         }
+    }
+    if (state.isLoggingOut) {
+        LogoutProgressDialog()
+    }
+    state.unsentResults?.let { count ->
+        UnsentResultsDialog(
+            count = count,
+            onConfirm = { viewModel.sent(HomeAction.ConfirmLogout) },
+            onDismiss = { viewModel.sent(HomeAction.CancelLogout) }
+        )
     }
     SwipeListener(
         onSwipeRight = { navController.navigate(Screen.PlayList) },

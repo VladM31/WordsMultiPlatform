@@ -15,6 +15,7 @@ import vm.words.ua.auth.domain.models.OwnershipProof
 import vm.words.ua.auth.domain.models.OwnershipPurpose
 import vm.words.ua.auth.domain.models.enums.TelegramCodeStatus
 import vm.words.ua.core.domain.managers.UserCacheManager
+import vm.words.ua.core.domain.usecases.LogoutUseCase
 import vm.words.ua.core.ui.models.ErrorMessage
 import vm.words.ua.settings.ui.actions.ProfileAction
 import vm.words.ua.settings.ui.states.ProfileDialog
@@ -26,7 +27,8 @@ import vm.words.ua.settings.ui.validations.validatePhoneNumber
 class ProfileViewModel(
     private val userCacheManager: UserCacheManager,
     private val userManager: UserManager,
-    private val telegramWebAppManager: TelegramWebAppManager
+    private val telegramWebAppManager: TelegramWebAppManager,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(createState())
@@ -174,7 +176,7 @@ class ProfileViewModel(
                     reason = action.reason
                 )
             )
-            userCacheManager.clear()
+            logoutUseCase.execute()
         }
     }
 

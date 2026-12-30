@@ -10,4 +10,11 @@ sealed interface HomeAction {
      * Refreshes the plan only if the first load has already finished.
      */
     data object Resume : HomeAction
+
+    /** Signs out at once when no result of an exercise would be lost, asks otherwise. */
+    data object Logout : HomeAction
+
+    data object ConfirmLogout : HomeAction
+
+    data object CancelLogout : HomeAction
 }

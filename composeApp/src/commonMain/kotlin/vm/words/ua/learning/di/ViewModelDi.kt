@@ -19,7 +19,8 @@ internal val learningViewModelDi = DI.Module("LearningViewModelDi") {
     bind<HomeViewModel>() with provider {
         HomeViewModel(
             learningPlanManager = instance(),
-            userCacheManager = instance()
+            userCacheManager = instance(),
+            logoutUseCase = instance()
         )
     }
 

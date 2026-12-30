@@ -11,6 +11,9 @@ data class HomeState(
     val isLoading: Boolean = true,
     /** The first plan load has succeeded */
     val isLoaded: Boolean = false,
+    val isLoggingOut: Boolean = false,
+    /** Set while the user is asked whether to sign out and lose this many results. */
+    val unsentResults: Int? = null,
     override val errorMessage: ErrorMessage? = null
 ) : ErrorableState {
 

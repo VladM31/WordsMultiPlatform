@@ -59,6 +59,10 @@ class LearningSnapshotProviderTest {
         override fun save(userId: String, snapshot: LearningSnapshot) {
             saved[userId] = snapshot
         }
+
+        override fun remove(userId: String) {
+            saved.remove(userId)
+        }
     }
 
     private val user = FakeUser()

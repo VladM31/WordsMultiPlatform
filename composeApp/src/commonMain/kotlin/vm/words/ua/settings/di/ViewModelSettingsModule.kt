@@ -13,7 +13,8 @@ internal val viewModelSettingsModule = DI.Module("viewModelSettingsModule") {
         ProfileViewModel(
             userCacheManager = instance(),
             userManager = instance(),
-            telegramWebAppManager = instance()
+            telegramWebAppManager = instance(),
+            logoutUseCase = instance()
         )
     }
 
