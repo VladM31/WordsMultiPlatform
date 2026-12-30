@@ -3,6 +3,9 @@ package vm.words.ua.words.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Stop
@@ -31,6 +34,7 @@ private val CardShape = RoundedCornerShape(24.dp)
 private val BadgeShape = RoundedCornerShape(8.dp)
 private const val BORDER_ALPHA = 0.2f
 private const val ON_ACCENT_BADGE_ALPHA = 0.2f
+private const val ACCENT_SELECTION_ALPHA = 0.35f
 private const val COLLAPSED_DESCRIPTION_LINES = 6
 private const val WORD_FONT_SCALE = 1.3
 private const val LINE_HEIGHT_SCALE = 1.2
@@ -65,13 +69,15 @@ fun OriginalWordCard(
                     badgeTextColor = AppTheme.White,
                     titleColor = AppTheme.White.copy(alpha = 0.85f)
                 )
-                Text(
-                    text = word,
-                    color = AppTheme.White,
-                    fontSize = rememberFontSize() * WORD_FONT_SCALE,
-                    lineHeight = rememberFontSize() * WORD_FONT_SCALE * LINE_HEIGHT_SCALE,
-                    fontWeight = FontWeight.Bold
-                )
+                AccentSelectionContainer {
+                    Text(
+                        text = word,
+                        color = AppTheme.White,
+                        fontSize = rememberFontSize() * WORD_FONT_SCALE,
+                        lineHeight = rememberFontSize() * WORD_FONT_SCALE * LINE_HEIGHT_SCALE,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             if (hasSound) {
@@ -99,13 +105,15 @@ fun TranslationCard(
                 badgeTextColor = AppTheme.PrimaryText,
                 titleColor = AppTheme.SecondaryText
             )
-            Text(
-                text = translation,
-                color = AppTheme.PrimaryColor,
-                fontSize = rememberFontSize() * WORD_FONT_SCALE,
-                lineHeight = rememberFontSize() * WORD_FONT_SCALE * LINE_HEIGHT_SCALE,
-                fontWeight = FontWeight.Bold
-            )
+            SelectionContainer {
+                Text(
+                    text = translation,
+                    color = AppTheme.PrimaryColor,
+                    fontSize = rememberFontSize() * WORD_FONT_SCALE,
+                    lineHeight = rememberFontSize() * WORD_FONT_SCALE * LINE_HEIGHT_SCALE,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -205,18 +213,20 @@ fun DescriptionCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CardLabel(text = "Description")
-            Text(
-                text = description,
-                color = AppTheme.PrimaryText,
-                fontSize = rememberLabelFontSize() * 1.15,
-                lineHeight = rememberLabelFontSize() * 1.15 * LINE_HEIGHT_SCALE,
-                maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = {
-                    // Only a collapsed layout can tell whether the text is cut; keep the flag once it is known.
-                    isOverflowing = isOverflowing || it.hasVisualOverflow
-                }
-            )
+            SelectionContainer {
+                Text(
+                    text = description,
+                    color = AppTheme.PrimaryText,
+                    fontSize = rememberLabelFontSize() * 1.15,
+                    lineHeight = rememberLabelFontSize() * 1.15 * LINE_HEIGHT_SCALE,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = {
+                        // Only a collapsed layout can tell whether the text is cut; keep the flag once it is known.
+                        isOverflowing = isOverflowing || it.hasVisualOverflow
+                    }
+                )
+            }
 
             if (isOverflowing) {
                 TextButton(onClick = { isExpanded = isExpanded.not() }) {
@@ -228,6 +238,18 @@ fun DescriptionCard(
                 }
             }
         }
+    }
+}
+
+/** Selection on the accent card: the default highlight would blend into its background. */
+@Composable
+private fun AccentSelectionContainer(content: @Composable () -> Unit) {
+    val colors = TextSelectionColors(
+        handleColor = AppTheme.White,
+        backgroundColor = AppTheme.White.copy(alpha = ACCENT_SELECTION_ALPHA),
+    )
+    CompositionLocalProvider(LocalTextSelectionColors provides colors) {
+        SelectionContainer(content = content)
     }
 }
 
