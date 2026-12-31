@@ -28,7 +28,7 @@ data class HomeLayoutSpec(
 
 val HomeMaxContentWidth = 1200.dp
 
-private val CompactStatsMaxWidth = 800.dp
+private val CompactStatsMaxWidth = 900.dp
 private val CompactStatsSpacing = 12.dp
 
 /** Values that depend only on the width class. */

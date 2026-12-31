@@ -33,6 +33,17 @@ kotlin {
         }
     }
 
+    applyDefaultHierarchyTemplate {
+        common {
+            group("device") {
+                withAndroidTarget()
+                group("ios") {
+                    withIos()
+                }
+            }
+        }
+    }
+
     jvm("desktop")
 
     js {
@@ -174,6 +185,7 @@ kotlin {
         val jsMain by getting {
             dependencies {
                 implementation(libs.ktor.client.js)
+                implementation(npm("pdfjs-dist", "4.7.76"))
                 implementation(compose.html.core)
 
                 implementation(libs.connectivity.http)
